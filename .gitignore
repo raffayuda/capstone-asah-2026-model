@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# Environment & secret
+.env
+.env.*
+!.env.example
+
+# Artefak model hasil training (hasilkan ulang dengan `python -m src.train`)
+models/*.joblib
+models/model_metadata.json
+
+# Data olahan & laporan (hasilkan ulang dari pipeline)
+data/processed/*.csv
+reports/*.json
+reports/*.txt
+reports/*.png
+
+# Dataset mentah berisi data pribadi JANGAN di-commit ke repositori publik.
+# Dataset sintetis pada folder ini aman untuk di-commit.

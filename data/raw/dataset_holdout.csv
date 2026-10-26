@@ -1,0 +1,51 @@
+text,label
+"boleh tau gak harga satu galon sekarang",harga_produk
+"kemarin harganya sekian sekarang masih sama ga",harga_produk
+"kalo ambil banyak ada harga khusus gak",harga_produk
+"tolong sebutin rincian harga galonnya",harga_produk
+"budget lima puluh ribu dapat berapa galon",harga_produk
+"harga isi ulang galon di sini termurah berapa",harga_produk
+"aku mau tau bandrol galon isi ulang",harga_produk
+"ada gak paket isi ulang yang lebih hemat",harga_produk
+"berapa yang harus aku bayar buat satu galon",harga_produk
+"tolong kasih daftar harga air galonnya",harga_produk
+"aku pengen minta sepuluh galon buat hari sabtu",pemesanan
+"coba pesenin galon lima biji buat nanti sore",pemesanan
+"tolong catat ya aku mau dua galon dianter pagi",pemesanan
+"apakah hari ini masih bisa aku titip pesan galon",pemesanan
+"aku butuh galon buat besok pagi bisa diatur",pemesanan
+"mau borong galon buat acara keluarga bisa gak",pemesanan
+"tolong masukin pesanan galon buat ibu di blok c",pemesanan
+"kalau mau minta dianter ke kantor caranya gimana",pemesanan
+"aku mau setor permintaan galon setiap senin",pemesanan
+"boleh pesen galon sekarang langsung dianter",pemesanan
+"toko airnya ramai banget ya jadi gak kedengeran",lainnya
+"aduh aku lupa mau nanya apa tadi",lainnya
+"hmm nanti aja deh kalo gitu ya",lainnya
+"oke deh aku ngerti sekarang makasih ya",lainnya
+"kamu ini program atau orang asli sih",lainnya
+"ya sudah kalau begitu aku pamit dulu",lainnya
+"oke nanti aku tanyain ke bapakku dulu",lainnya
+"lumayan juga responnya cepat ya good",lainnya
+"sebentar aku mau tulis pertanyaannya dulu",lainnya
+"hai semuanya selamat sore disini ada admin",lainnya
+"aku mau komplain nih galon yang tadi datang kotor banget",keluhan
+"pesenanku salah alamat nih tolong dicek dong",keluhan
+"kok bisa ya airnya bau padahal kemarin gak gitu",keluhan
+"aku udah bayar lewat transfer tapi galon tak kunjung datang",keluhan
+"galon yang aku pinjam kok belum dijemput sampai sekarang",keluhan
+"sudahlah capek nunggu pesanan gak ada kabarnya",keluhan
+"tolong dicek pesanan nomor berapa tadi itu gak sampai sampai",keluhan
+"air galon ini rasanya aneh banget kayak ada rasanya",keluhan
+"kenapa ya pelayanannya makin lama makin gak enak",keluhan
+"aku kecewa galonnya pecah pas dianter tadi",keluhan
+"depot ini tepatnya belok mana ya dari jalan utama",informasi_umum
+"tolong infoin alamat lengkap sama nomor wa nya",informasi_umum
+"aku mau tau apa aja yang bisa dibayar pakai kode qr",informasi_umum
+"apakah depot ini nerima galon dari merek lain",informasi_umum
+"info dong jam berapa aja layanan pengiriman dibuka",jam_operasional
+"kalau malam minggu masih ada yang bisa aku hubungi gak",jam_operasional
+"apakah dua hari ini toko buka normal atau libur",jam_operasional
+"aku mau mampir sore ini masih kebuka gak ya",jam_operasional
+"boleh tau batas jam pelayanan tiap harinya",jam_operasional
+"hari paskah nanti depot tetap melayani gak",jam_operasional
