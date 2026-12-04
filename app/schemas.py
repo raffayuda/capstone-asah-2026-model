@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Literal, Optional
+
 from pydantic import BaseModel, Field
 
 
@@ -34,6 +36,7 @@ class HealthResponse(BaseModel):
     status: str
     model_loaded: bool
     model_version: str | None = None
+    depot_models_loaded: dict[str, bool] | None = None
 
 
 class DatasetInfo(BaseModel):
@@ -65,3 +68,57 @@ class ModelInfoResponse(BaseModel):
 class ErrorDetail(BaseModel):
     code: str
     message: str
+
+
+class DeliveryEtaRequest(BaseModel):
+    distance_km: float = Field(..., ge=0.1, le=50.0)
+    weather: Literal["Clear", "Rainy", "Foggy", "Windy", "Snowy"] = "Clear"
+    traffic_level: Literal["Low", "Medium", "High"] = "Low"
+    time_of_day: Literal["Morning", "Afternoon", "Evening", "Night"] = "Morning"
+    vehicle_type: Literal["Bike", "Scooter", "Car"] = "Scooter"
+    preparation_time_min: float = Field(10.0, ge=1.0, le=120.0)
+    courier_experience_yrs: float = Field(3.0, ge=0.0, le=30.0)
+
+
+class DeliveryEtaResponse(BaseModel):
+    estimated_minutes: int
+    min_minutes: int
+    max_minutes: int
+    selected_model: str
+    mae_minutes: float
+
+
+class WaterQualityRequest(BaseModel):
+    ph: Optional[float] = Field(None, ge=0.0, le=14.0)
+    tds_ppm: Optional[float] = Field(None, ge=0.0, le=100000.0)
+    turbidity_ntu: Optional[float] = Field(None, ge=0.0, le=100.0)
+    hardness: Optional[float] = Field(None, ge=0.0, le=1000.0)
+    chloramines: Optional[float] = Field(None, ge=0.0, le=50.0)
+    sulfate: Optional[float] = Field(None, ge=0.0, le=1000.0)
+    conductivity: Optional[float] = Field(None, ge=0.0, le=2000.0)
+    organic_carbon: Optional[float] = Field(None, ge=0.0, le=100.0)
+    trihalomethanes: Optional[float] = Field(None, ge=0.0, le=300.0)
+    filter_usage_ratio: Optional[float] = Field(None, ge=0.0, le=5.0)
+    image_base64: Optional[str] = None
+
+
+class WaterImagePrediction(BaseModel):
+    visual_label: Literal["CLEAN", "DIRTY"]
+    clean_probability: float
+    dirty_probability: float
+    stats: dict[str, float]
+
+
+class WaterTabularPrediction(BaseModel):
+    potable_probability: float
+    predicted_potable: bool
+    measured_features: list[str]
+    imputed_features: list[str]
+
+
+class WaterQualityResponse(BaseModel):
+    risk_status: Literal["AMAN", "WASPADA", "PERLU_TINDAKAN"]
+    reasons: list[str]
+    recommended_action: str
+    tabular_prediction: Optional[WaterTabularPrediction] = None
+    image_prediction: Optional[WaterImagePrediction] = None

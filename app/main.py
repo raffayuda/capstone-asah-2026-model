@@ -19,6 +19,7 @@ import logging
 
 from fastapi import Depends, FastAPI, HTTPException, status
 
+from app.depot_ml_service import DepotMlService, get_depot_ml_service
 from app.model_service import (
     InvalidInputError,
     ModelNotAvailableError,
@@ -28,9 +29,13 @@ from app.model_service import (
 from app.schemas import (
     ClassifyRequest,
     ClassifyResponse,
+    DeliveryEtaRequest,
+    DeliveryEtaResponse,
     ErrorDetail,
     HealthResponse,
     ModelInfoResponse,
+    WaterQualityRequest,
+    WaterQualityResponse,
 )
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -51,12 +56,23 @@ def _service() -> ModelService:
     return get_model_service()
 
 
+def _depot_ml() -> DepotMlService:
+    return get_depot_ml_service()
+
+
 @app.get("/health", response_model=HealthResponse, tags=["system"])
 def health(service: ModelService = Depends(_service)) -> HealthResponse:
+    depot_statuses = None
+    try:
+        depot_statuses = _depot_ml().status()
+    except Exception:
+        depot_statuses = {"delivery_eta": False, "water_tabular": False, "water_image": False}
+
     return HealthResponse(
         status="ok" if service.is_loaded else "degraded",
         model_loaded=service.is_loaded,
         model_version=service.model_version if service.is_loaded else None,
+        depot_models_loaded=depot_statuses,
     )
 
 
@@ -101,3 +117,36 @@ def classify(payload: ClassifyRequest, service: ModelService = Depends(_service)
         result["needs_clarification"],
     )
     return ClassifyResponse(**result)
+
+
+@app.get("/depot-model-info", tags=["depot-ml"])
+def depot_model_info(depot_ml: DepotMlService = Depends(_depot_ml)) -> dict:
+    return depot_ml.model_info()
+
+
+@app.post("/predict-delivery-eta", response_model=DeliveryEtaResponse, tags=["depot-ml"])
+def predict_delivery_eta(
+    payload: DeliveryEtaRequest,
+    depot_ml: DepotMlService = Depends(_depot_ml),
+) -> DeliveryEtaResponse:
+    try:
+        return depot_ml.predict_delivery_eta(payload)
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=str(exc),
+        ) from exc
+
+
+@app.post("/predict-water-quality", response_model=WaterQualityResponse, tags=["depot-ml"])
+def predict_water_quality(
+    payload: WaterQualityRequest,
+    depot_ml: DepotMlService = Depends(_depot_ml),
+) -> WaterQualityResponse:
+    try:
+        return depot_ml.predict_water_quality(payload)
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc

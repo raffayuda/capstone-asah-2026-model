@@ -39,6 +39,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.svm import LinearSVC
 
 from src import config
+from src.depot_models import train_depot_models
 from src.preprocessing import normalize_text
 
 
@@ -521,6 +522,7 @@ def main() -> None:
     print(f"[ok] Perbandingan       {config.COMPARISON_PATH}")
     print(f"[ok] Analisis ambang    {config.THRESHOLD_ANALYSIS_PATH}")
     print(f"[ok] Laporan teks       {config.REPORT_TEXT_PATH}")
+    train_depot_models()
 
 
 if __name__ == "__main__":
