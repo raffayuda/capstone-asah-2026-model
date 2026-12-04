@@ -26,7 +26,10 @@ def test_depot_model_info_loaded() -> None:
 
     info = client.get("/depot-model-info")
     assert info.status_code == 200
-    assert info.json()["delivery_eta"]["selected_model"] is not None
+    payload = info.json()
+    assert payload["delivery_eta"]["selected_model"] is not None
+    assert payload["water_image"]["backbone"] == "mobilenet_v3_small+color"
+    assert payload["water_image"]["feature_dim"] == 596
 
 
 def test_predict_delivery_eta() -> None:
@@ -76,3 +79,4 @@ def test_predict_water_quality_tabular_and_image() -> None:
     assert data["risk_status"] == "AMAN"
     assert data["tabular_prediction"] is not None
     assert data["image_prediction"] is not None
+    assert data["image_prediction"]["backbone"] == "mobilenet_v3_small+color"

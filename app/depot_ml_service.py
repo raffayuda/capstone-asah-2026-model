@@ -23,7 +23,7 @@ from src.depot_models import (
     WATER_TABULAR_COLS,
     train_depot_models,
 )
-from src.features import extract_from_bytes
+from src.features import extract_from_bytes, has_mobilenet_backbone
 
 logger = logging.getLogger("depot-ml")
 
@@ -52,6 +52,10 @@ class DepotMlService:
             self.water_tabular_artifact = joblib.load(config.WATER_TABULAR_MODEL_PATH)
         if config.WATER_IMAGE_MODEL_PATH.exists():
             self.water_image_artifact = joblib.load(config.WATER_IMAGE_MODEL_PATH)
+            if has_mobilenet_backbone() and not self.water_image_artifact.get("use_mobilenet"):
+                logger.info("Artefak water_image versi lama terdeteksi. Melatih ulang dengan MobileNetV3...")
+                train_depot_models()
+                self.water_image_artifact = joblib.load(config.WATER_IMAGE_MODEL_PATH)
 
     def status(self) -> dict[str, bool]:
         return {
@@ -83,6 +87,8 @@ class DepotMlService:
             "water_image": (
                 {
                     "selected_model": self.water_image_artifact["selected_model"],
+                    "backbone": self.water_image_artifact.get("backbone", "color_stats_only"),
+                    "feature_dim": self.water_image_artifact.get("feature_dim", 20),
                     "metrics": self.water_image_artifact["metrics"],
                     "train_rows": self.water_image_artifact["train_rows"],
                     "test_rows": self.water_image_artifact["test_rows"],
@@ -214,7 +220,8 @@ class DepotMlService:
         if req.image_base64 and self.water_image_artifact:
             raw_b64 = req.image_base64.split(",", 1)[-1]
             raw_bytes = base64.b64decode(raw_b64)
-            vec, stats = extract_from_bytes(raw_bytes)
+            use_mobilenet = bool(self.water_image_artifact.get("use_mobilenet"))
+            vec, stats = extract_from_bytes(raw_bytes, use_mobilenet=use_mobilenet)
             probs = self.water_image_artifact["pipeline"].predict_proba(vec.reshape(1, -1))[0]
             clean_prob = float(probs[0])
             dirty_prob = float(probs[1])
@@ -224,6 +231,7 @@ class DepotMlService:
                 clean_probability=round(clean_prob, 4),
                 dirty_probability=round(dirty_prob, 4),
                 stats=stats,
+                backbone=self.water_image_artifact.get("backbone", "color_stats_only"),
             )
             if dirty_prob >= 0.75:
                 severity = max(severity, 2)

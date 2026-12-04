@@ -30,6 +30,7 @@ METADATA_PATH = MODELS_DIR / "model_metadata.json"
 DELIVERY_MODEL_PATH = MODELS_DIR / "delivery_eta.joblib"
 WATER_TABULAR_MODEL_PATH = MODELS_DIR / "water_tabular.joblib"
 WATER_IMAGE_MODEL_PATH = MODELS_DIR / "water_image.joblib"
+MOBILENET_ONNX_PATH = MODELS_DIR / "mobilenet_v3_small.onnx"
 DEPOT_ML_METRICS_PATH = REPORTS_DIR / "depot_ml_metrics.json"
 
 METRICS_PATH = REPORTS_DIR / "metrics.json"

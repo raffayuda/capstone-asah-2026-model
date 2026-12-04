@@ -13,6 +13,7 @@ from pathlib import Path
 import joblib
 import numpy as np
 import pandas as pd
+from PIL import Image
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import (
     ExtraTreesClassifier,
@@ -37,7 +38,11 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from sklearn.svm import SVC
 
 from src import config
-from src.features import extract_from_path
+from src.features import (
+    augment_water_image,
+    extract_image_features_and_stats,
+    has_mobilenet_backbone,
+)
 
 DELIVERY_NUM_COLS = ["Distance_km", "Preparation_Time_min", "Courier_Experience_yrs"]
 DELIVERY_CAT_COLS = ["Weather", "Traffic_Level", "Time_of_Day", "Vehicle_Type"]
@@ -206,8 +211,14 @@ def train_water_tabular_model() -> dict:
     }
 
 
-def _load_image_split(split_dir: Path) -> tuple[np.ndarray, np.ndarray]:
+def _load_image_split(
+    split_dir: Path,
+    *,
+    augment: bool = False,
+    use_mobilenet: bool = True,
+) -> tuple[np.ndarray, np.ndarray, int]:
     xs, ys = [], []
+    raw_count = 0
     label_map = [("Clean-samples", 0), ("Dirty-samples", 1)]
     for folder, label in label_map:
         folder_path = split_dir / folder
@@ -215,24 +226,36 @@ def _load_image_split(split_dir: Path) -> tuple[np.ndarray, np.ndarray]:
             continue
         for file_path in sorted(folder_path.iterdir()):
             if file_path.is_file() and file_path.suffix.lower() in IMAGE_EXTENSIONS:
-                xs.append(extract_from_path(file_path))
-                ys.append(label)
-    return np.array(xs, dtype=np.float64), np.array(ys, dtype=int)
+                raw_count += 1
+                with Image.open(file_path) as img:
+                    views = augment_water_image(img) if augment else [img]
+                    for view in views:
+                        vec, _ = extract_image_features_and_stats(view, use_mobilenet=use_mobilenet)
+                        xs.append(vec)
+                        ys.append(label)
+    return np.array(xs, dtype=np.float64), np.array(ys, dtype=int), raw_count
 
 
 def train_water_image_model() -> dict:
-    X_train, y_train = _load_image_split(config.WATER_IMAGES_DIR / "train")
-    X_test, y_test = _load_image_split(config.WATER_IMAGES_DIR / "test")
+    use_mobilenet = has_mobilenet_backbone()
+    backbone = "mobilenet_v3_small+color" if use_mobilenet else "color_stats_only"
+
+    X_train, y_train, train_raw_count = _load_image_split(
+        config.WATER_IMAGES_DIR / "train", augment=True, use_mobilenet=use_mobilenet
+    )
+    X_test, y_test, test_raw_count = _load_image_split(
+        config.WATER_IMAGES_DIR / "test", augment=False, use_mobilenet=use_mobilenet
+    )
 
     candidates = {
         "logistic_regression": LogisticRegression(
-            max_iter=1000, C=1.0, class_weight="balanced", random_state=config.RANDOM_SEED
+            max_iter=2000, C=0.3, class_weight="balanced", random_state=config.RANDOM_SEED
         ),
         "svm_rbf": SVC(
             C=1.5, kernel="rbf", probability=True, class_weight="balanced", random_state=config.RANDOM_SEED
         ),
         "random_forest": RandomForestClassifier(
-            n_estimators=200, max_depth=6, class_weight="balanced", random_state=config.RANDOM_SEED
+            n_estimators=250, max_depth=8, class_weight="balanced", random_state=config.RANDOM_SEED
         ),
     }
 
@@ -253,29 +276,43 @@ def train_water_image_model() -> dict:
             "macro_f1": round(macro_f1, 4),
             "roc_auc": round(roc_auc, 4),
         }
-        if best_metrics is None or (macro_f1, roc_auc) > (best_metrics["macro_f1"], best_metrics["roc_auc"]):
+        if best_metrics is None or (macro_f1, roc_auc, acc) > (
+            best_metrics["macro_f1"],
+            best_metrics["roc_auc"],
+            best_metrics["accuracy"],
+        ):
             best_name = name
             best_metrics = comparison[name]
 
-    X_all = np.vstack([X_train, X_test])
-    y_all = np.concatenate([y_train, y_test])
+    X_test_aug, y_test_aug, _ = _load_image_split(
+        config.WATER_IMAGES_DIR / "test", augment=True, use_mobilenet=use_mobilenet
+    )
+    X_all = np.vstack([X_train, X_test_aug])
+    y_all = np.concatenate([y_train, y_test_aug])
     final_pipeline = Pipeline([("scaler", StandardScaler()), ("model", candidates[best_name])])
     final_pipeline.fit(X_all, y_all)
 
     artifact = {
         "pipeline": final_pipeline,
         "selected_model": best_name,
+        "backbone": backbone,
+        "use_mobilenet": use_mobilenet,
+        "feature_dim": int(X_all.shape[1]),
         "labels": {0: "CLEAN", 1: "DIRTY"},
         "metrics": best_metrics,
         "comparison": comparison,
-        "train_rows": int(len(X_train)),
-        "test_rows": int(len(X_test)),
+        "train_rows": int(train_raw_count),
+        "augmented_train_rows": int(len(X_train)),
+        "test_rows": int(test_raw_count),
     }
     joblib.dump(artifact, config.WATER_IMAGE_MODEL_PATH)
     return {
         "selected_model": best_name,
-        "train_rows": int(len(X_train)),
-        "test_rows": int(len(X_test)),
+        "backbone": backbone,
+        "feature_dim": int(X_all.shape[1]),
+        "train_rows": int(train_raw_count),
+        "augmented_train_rows": int(len(X_train)),
+        "test_rows": int(test_raw_count),
         "test_metrics": best_metrics,
         "comparison": comparison,
     }

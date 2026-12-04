@@ -107,6 +107,7 @@ class WaterImagePrediction(BaseModel):
     clean_probability: float
     dirty_probability: float
     stats: dict[str, float]
+    backbone: Optional[str] = None
 
 
 class WaterTabularPrediction(BaseModel):
