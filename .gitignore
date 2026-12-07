@@ -16,8 +16,12 @@ env/
 models/*.joblib
 models/model_metadata.json
 
+# Dataset pihak ketiga (clone ulang, jangan di-commit)
+data/raw/watur/
+
 # Data olahan hasil split sementara (dihasilkan ulang dari pipeline)
 data/processed/*.csv
+data/processed/*.npz
 
 # Dataset mentah berisi data pribadi JANGAN di-commit ke repositori publik.
 # Dataset sintetis pada folder ini aman untuk di-commit.

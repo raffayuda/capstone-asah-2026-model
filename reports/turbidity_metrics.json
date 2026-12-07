@@ -1,0 +1,343 @@
+{
+  "trained_at": "2026-12-07T10:24:29.779796+00:00",
+  "manifest": "C:\\Users\\LOQ\\Development\\capstone-asah\\capstone-asah-2026-model\\data\\processed\\turbidity_manifest.csv",
+  "features": {
+    "mode": "both",
+    "use_mobilenet": true,
+    "dim": 596
+  },
+  "rows": {
+    "train": 10475,
+    "val": 2242,
+    "test": 2245
+  },
+  "selected": {
+    "regressor": "hist_gradient_boosting",
+    "classifier": "hist_gradient_boosting"
+  },
+  "val_comparison": {
+    "regressors": {
+      "ridge": {
+        "mae": 1.547,
+        "rmse": 2.035,
+        "r2": 0.9687,
+        "spearman": 0.8832
+      },
+      "hist_gradient_boosting": {
+        "mae": 0.76,
+        "rmse": 1.398,
+        "r2": 0.9852,
+        "spearman": 0.9513
+      }
+    },
+    "classifiers": {
+      "logistic_regression": {
+        "accuracy": 0.9514,
+        "macro_f1": 0.9469,
+        "roc_auc": 0.9901
+      },
+      "hist_gradient_boosting": {
+        "accuracy": 0.9822,
+        "macro_f1": 0.9803,
+        "roc_auc": 0.9987
+      }
+    }
+  },
+  "threshold_ntu": 5.0,
+  "test": {
+    "rows": 2245,
+    "regression": {
+      "mae": 0.741,
+      "rmse": 1.202,
+      "r2": 0.989,
+      "spearman": 0.952
+    },
+    "binary_from_regression": {
+      "accuracy": 0.9007,
+      "macro_f1": 0.8946,
+      "dirty_precision": 0.8028,
+      "dirty_recall": 0.9476,
+      "false_clean_rate": 0.0524,
+      "confusion_matrix": [
+        [
+          1281,
+          182
+        ],
+        [
+          41,
+          741
+        ]
+      ],
+      "n": 2245
+    },
+    "binary_from_classifier": {
+      "accuracy": 0.9822,
+      "macro_f1": 0.9802,
+      "dirty_precision": 0.9882,
+      "dirty_recall": 0.9604,
+      "false_clean_rate": 0.0396,
+      "confusion_matrix": [
+        [
+          1454,
+          9
+        ],
+        [
+          31,
+          751
+        ]
+      ],
+      "n": 2245,
+      "roc_auc": 0.9986
+    },
+    "three_class": {
+      "accuracy": 0.7996,
+      "macro_f1": 0.7812,
+      "labels": [
+        "jernih",
+        "waspada",
+        "keruh"
+      ],
+      "confusion_matrix": [
+        [
+          695,
+          217,
+          8
+        ],
+        [
+          10,
+          359,
+          174
+        ],
+        [
+          3,
+          38,
+          741
+        ]
+      ],
+      "n": 2245
+    }
+  },
+  "test_by_dataset": {
+    "formazine": {
+      "rows": 2245,
+      "regression": {
+        "mae": 0.741,
+        "rmse": 1.202,
+        "r2": 0.989,
+        "spearman": 0.952
+      },
+      "binary_from_regression": {
+        "accuracy": 0.9007,
+        "macro_f1": 0.8946,
+        "dirty_precision": 0.8028,
+        "dirty_recall": 0.9476,
+        "false_clean_rate": 0.0524,
+        "confusion_matrix": [
+          [
+            1281,
+            182
+          ],
+          [
+            41,
+            741
+          ]
+        ],
+        "n": 2245
+      },
+      "binary_from_classifier": {
+        "accuracy": 0.9822,
+        "macro_f1": 0.9802,
+        "dirty_precision": 0.9882,
+        "dirty_recall": 0.9604,
+        "false_clean_rate": 0.0396,
+        "confusion_matrix": [
+          [
+            1454,
+            9
+          ],
+          [
+            31,
+            751
+          ]
+        ],
+        "n": 2245,
+        "roc_auc": 0.9986
+      },
+      "three_class": {
+        "accuracy": 0.7996,
+        "macro_f1": 0.7812,
+        "labels": [
+          "jernih",
+          "waspada",
+          "keruh"
+        ],
+        "confusion_matrix": [
+          [
+            695,
+            217,
+            8
+          ],
+          [
+            10,
+            359,
+            174
+          ],
+          [
+            3,
+            38,
+            741
+          ]
+        ],
+        "n": 2245
+      }
+    }
+  },
+  "external": {
+    "clear_plastic": {
+      "rows": 1256,
+      "regression": {
+        "mae": 3.411,
+        "rmse": 4.764,
+        "r2": 0.8472,
+        "spearman": 0.6962
+      },
+      "binary_from_regression": {
+        "accuracy": 0.465,
+        "macro_f1": 0.4205,
+        "dirty_precision": 0.4095,
+        "dirty_recall": 1.0,
+        "false_clean_rate": 0.0,
+        "confusion_matrix": [
+          [
+            118,
+            672
+          ],
+          [
+            0,
+            466
+          ]
+        ],
+        "n": 1256
+      },
+      "binary_from_classifier": {
+        "accuracy": 0.5916,
+        "macro_f1": 0.5821,
+        "dirty_precision": 0.476,
+        "dirty_recall": 1.0,
+        "false_clean_rate": 0.0,
+        "confusion_matrix": [
+          [
+            277,
+            513
+          ],
+          [
+            0,
+            466
+          ]
+        ],
+        "n": 1256,
+        "roc_auc": 0.9926
+      },
+      "three_class": {
+        "accuracy": 0.4021,
+        "macro_f1": 0.2547,
+        "labels": [
+          "jernih",
+          "waspada",
+          "keruh"
+        ],
+        "confusion_matrix": [
+          [
+            0,
+            79,
+            403
+          ],
+          [
+            0,
+            39,
+            269
+          ],
+          [
+            0,
+            0,
+            466
+          ]
+        ],
+        "n": 1256
+      }
+    },
+    "kaolin": {
+      "rows": 2149,
+      "regression": {
+        "mae": 5.307,
+        "rmse": 8.528,
+        "r2": 0.1811,
+        "spearman": 0.4928
+      },
+      "binary_from_regression": {
+        "accuracy": 0.651,
+        "macro_f1": 0.5268,
+        "dirty_precision": 0.9803,
+        "dirty_recall": 0.1663,
+        "false_clean_rate": 0.8337,
+        "confusion_matrix": [
+          [
+            1250,
+            3
+          ],
+          [
+            747,
+            149
+          ]
+        ],
+        "n": 2149
+      },
+      "binary_from_classifier": {
+        "accuracy": 0.6394,
+        "macro_f1": 0.5022,
+        "dirty_precision": 0.984,
+        "dirty_recall": 0.1373,
+        "false_clean_rate": 0.8627,
+        "confusion_matrix": [
+          [
+            1251,
+            2
+          ],
+          [
+            773,
+            123
+          ]
+        ],
+        "n": 2149,
+        "roc_auc": 0.752
+      },
+      "three_class": {
+        "accuracy": 0.443,
+        "macro_f1": 0.341,
+        "labels": [
+          "jernih",
+          "waspada",
+          "keruh"
+        ],
+        "confusion_matrix": [
+          [
+            751,
+            53,
+            1
+          ],
+          [
+            394,
+            52,
+            2
+          ],
+          [
+            568,
+            179,
+            149
+          ]
+        ],
+        "n": 2149
+      }
+    }
+  }
+}
