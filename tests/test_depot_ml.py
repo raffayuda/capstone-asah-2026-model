@@ -30,6 +30,9 @@ def test_depot_model_info_loaded() -> None:
     assert payload["delivery_eta"]["selected_model"] is not None
     assert payload["water_image"]["backbone"] == "mobilenet_v3_small+color"
     assert payload["water_image"]["feature_dim"] == 596
+    assert payload["water_image"]["selection_criterion"] == "cross_dataset_mean_macro_f1"
+    assert payload["water_image"]["cross_dataset_metrics"] is not None
+    assert payload["water_image"]["similarity_audit"] is not None
 
 
 def test_predict_delivery_eta() -> None:

@@ -6,7 +6,7 @@ Layanan ini menyediakan **4 model terlatih** dalam satu API servis (berjalan di 
 1. **Klasifikasi Intent Pesan Pelanggan (NLP)** — tahap pra-generatif sebelum orkestrasi **LangGraph (`StateGraph`) + OpenRouter**, untuk mengenali maksud pesan pelanggan, mengeluarkan *confidence score*, dan menentukan `next_action`.
 2. **Prediksi Estimasi Waktu Pengantaran (`Delivery ETA`)** — model regresi **Ridge** berbasis jarak, cuaca, kepadatan lalu lintas, waktu pengantaran, jenis kendaraan, waktu persiapan, dan pengalaman kurir.
 3. **Prediksi Potabilitas Air Tabular (`Water Tabular`)** — model klasifikasi **ExtraTrees** untuk menilai kelayakan air minum dari 9 parameter kimia-fisika (pH, TDS/`Solids`, kekerasan, kloramin, sulfat, konduktivitas, karbon organik, trihalometana, turbiditas).
-4. **Inspeksi Visual Sampel Air & Filter (`Water Vision`)** — model klasifikasi **SVM (RBF Kernel)** di atas embedding **MobileNetV3-Small ONNX (`576` dimensi)** + **statistik warna & tepi (`20` dimensi)** = **596 fitur** untuk mendeteksi gambar air/katrid bersih (`CLEAN`), keruh/kotor (`DIRTY`), atau belum yakin (`UNCERTAIN`).
+4. **Inspeksi Visual Sampel Air & Filter (`Water Vision`)** — model klasifikasi **Logistic Regression** (dipilih berdasarkan **Cross-Dataset Mean Macro-F1** anti-overfit `Kaggle ↔ Roboflow`) di atas embedding **MobileNetV3-Small ONNX (`576` dimensi)** + **statistik warna & tepi (`20` dimensi)** = **596 fitur** untuk mendeteksi gambar air/katrid bersih (`CLEAN`), keruh/kotor (`DIRTY`), atau belum yakin (`UNCERTAIN`).
 
 ---
 
@@ -35,7 +35,7 @@ Backend Express.js + LangGraph StateGraph (Vercel)
 | NLP Classifier | scikit-learn (`TfidfVectorizer` + `LogisticRegression`) | Klasifikasi 6 kategori maksud pesan pelanggan |
 | Regresi & Tabular ML | scikit-learn (`Ridge`, `ExtraTreesClassifier`, `SimpleImputer`, `StandardScaler`, `OneHotEncoder`) | Prediksi Delivery ETA & potabilitas air tabular |
 | Computer Vision Feature Extractor | **ONNX Runtime** (`mobilenet_v3_small.onnx`), **Pillow**, NumPy | Ekstraksi fitur embedding MobileNetV3-Small (576-d) + statistik warna/HSV/tepi (20-d) pada CPU hemat RAM |
-| Klasifikasi Visual & Serialisasi | `SVC` (RBF Kernel), `RandomForestClassifier`, `joblib` | Klasifikasi gambar air/katrid bersih vs kotor & penyimpanan artefak |
+| Klasifikasi Visual & Serialisasi | `LogisticRegression`, `SVC`, `RandomForestClassifier`, `joblib` | Klasifikasi gambar air/katrid bersih vs kotor & seleksi cross-dataset |
 | Evaluasi & Visualisasi | Matplotlib, Pandas, scikit-learn metrics | Laporan klasifikasi, *confusion matrix*, *threshold analysis* |
 | Pengujian | pytest, HTTPX (`TestClient`) | Pengujian otomatis API & layanan ML (24 test kasus) |
 
@@ -120,13 +120,13 @@ Semua metrik berikut berasal dari laporan evaluasi resmi (`reports/metrics.json`
 
 Kombinasi fitur: **MobileNetV3-Small ONNX (`576-d`) + statistik warna/HSV/tepi (`20-d`) = `596` dimensi**.
 
-| Kandidat Model | Accuracy | Macro F1 | ROC AUC | Status |
-|---|---:|---:|---:|---|
-| **`svm_rbf`** (`C=1.5, class_weight="balanced"`) | **1.0000** | **1.0000** | **1.0000** | **Terpilih** |
-| `logistic_regression` (`C=0.3, class_weight="balanced"`) | 0.9863 | 0.9863 | 1.0000 | Kandidat |
-| `random_forest` (`n_estimators=250, class_weight="balanced"`) | 0.9863 | 0.9863 | 1.0000 | Kandidat |
+| Kandidat Model | Cross Mean F1 | Cross Mean AUC | RF→KG Acc | KG→RF Acc | Internal Acc | Internal F1 | Status |
+|---|---:|---:|---:|---:|---:|---:|---|
+| **`logistic_regression`** (`C=0.3, class_weight="balanced"`) | **0.6766** | **0.9291** | **0.8197** | **0.6131** | 0.9863 | 0.9863 | **Terpilih** |
+| `random_forest` (`n_estimators=250, class_weight="balanced"`) | 0.5008 | 0.9013 | 0.6721 | 0.5126 | 0.9863 | 0.9863 | Kandidat |
+| `svm_rbf` (`C=1.5, class_weight="balanced"`) | 0.4093 | 0.8745 | 0.4262 | 0.5477 | 1.0000 | 1.0000 | Overfit (ditolak) |
 
-- **Dampak perluasan dataset & MobileNetV3:** Penambahan 199 foto unik berwadah seragam (toples bening `dataset-air-bersih` vs `dataset-air-kotor`) bersama `water-images` awal (`187` train -> `1.122` vektor aug 6x; `73` test murni) menaikkan akurasi test dari `92,86%` (14 test) menjadi **`100,0%` (`svm_rbf`)** serta **`98,63%`** pada `LogisticRegression` dan `RandomForest`, sambil tetap menjaga ukuran dataset mentah hanya `5,28 MB`.
+- **Audit Near-Duplicate & Seleksi Anti-Overfit:** Penggabungan `water-images` awal (`47` train + `14` test Kaggle) dengan pasangan `dataset-air-bersih` & `dataset-air-kotor` (`140` train + `59` test Roboflow) menghasilkan `187` foto latih (`1.122` vektor aug 6x) dan `73` foto uji internal (`5,28 MB`). Namun, audit *cosine similarity* embedding MobileNetV3 menemukan **`54/73` foto test (`73,97%`, mean max cosine `0.9413`)** bersifat *near-duplicate* sesi foto yang sama (`> 0.95`, Roboflow `46/59`, Kaggle `8/14`), sehingga `svm_rbf` tampak mencetak `100,0%` pada test internal namun anjlok menjadi `42,62%` saat diuji lintas domain (`RF→KG`). Oleh karena itu, pipeline `src/depot_models.py` memilih **`logistic_regression`** via **`cross_dataset_mean_macro_f1`** (`Mean Macro F1 0.6766`, `Mean ROC AUC 0.9291`, `RF→KG 81,97%` Acc).
 
 ---
 

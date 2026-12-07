@@ -87,10 +87,21 @@ class DepotMlService:
             "water_image": (
                 {
                     "selected_model": self.water_image_artifact["selected_model"],
+                    "selection_criterion": self.water_image_artifact.get(
+                        "selection_criterion", "internal_test_macro_f1"
+                    ),
                     "backbone": self.water_image_artifact.get("backbone", "color_stats_only"),
                     "feature_dim": self.water_image_artifact.get("feature_dim", 20),
                     "metrics": self.water_image_artifact["metrics"],
+                    "cross_dataset_metrics": self.water_image_artifact.get(
+                        "cross_dataset_metrics"
+                    ),
+                    "similarity_audit": self.water_image_artifact.get("similarity_audit"),
+                    "source_breakdown": self.water_image_artifact.get("source_breakdown"),
                     "train_rows": self.water_image_artifact["train_rows"],
+                    "augmented_train_rows": self.water_image_artifact.get(
+                        "augmented_train_rows", self.water_image_artifact["train_rows"]
+                    ),
                     "test_rows": self.water_image_artifact["test_rows"],
                 }
                 if self.water_image_artifact
