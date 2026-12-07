@@ -44,6 +44,16 @@ def client():
     return TestClient(app)
 
 
+def test_root_returns_service_overview(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["docs"] == "/docs"
+    assert body["health"] == "/health"
+    assert body["model_loaded"] is MODEL_READY
+    assert isinstance(body["endpoints"], list)
+
+
 def test_health_reports_model_state(client):
     response = client.get("/health")
     assert response.status_code == 200

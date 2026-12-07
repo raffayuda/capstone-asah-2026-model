@@ -1,16 +1,16 @@
-"""REST API klasifikasi pesan pelanggan.
+"""REST API layanan Machine Learning & NLP Depot Air Minum Tirta Mandiri.
 
 Menjalankan:
     uvicorn app.main:app --reload --port 8000
 
 Endpoint:
-    GET  /health      status layanan + apakah model termuat
-    GET  /model-info  versi model, label, dan metrik evaluasi
-    POST /classify    klasifikasi satu pesan
-
-Layanan ini TIDAK memanggil Gemini/OpenAI. Ia hanya menyiapkan label, confidence,
-dan `next_action` yang akan dipakai aplikasi utama sebelum meneruskan pesan ke
-model generatif.
+    GET  /                       ringkasan layanan & tautan dokumentasi (/docs)
+    GET  /health                 status layanan & kesiapan keempat model
+    GET  /model-info             versi model NLP, label, dan metrik evaluasi
+    POST /classify               klasifikasi intent pesan pelanggan (NLP)
+    GET  /depot-model-info       ringkasan model ETA, kualitas air tabular & visual
+    POST /predict-delivery-eta   prediksi estimasi waktu pengantaran (Ridge)
+    POST /predict-water-quality  evaluasi potabilitas air tabular & foto (MobileNetV3)
 """
 
 from __future__ import annotations
@@ -42,11 +42,12 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 logger = logging.getLogger("message-classifier")
 
 app = FastAPI(
-    title="Depot Message Classifier",
+    title="Tirta Mandiri AI & Machine Learning API",
     description=(
-        "Tahap pra-generatif: mengklasifikasikan maksud pesan pelanggan sebelum "
-        "diteruskan ke API generatif (Gemini). Dilatih dengan TF-IDF + Logistic "
-        "Regression pada dataset berlabel milik tim."
+        "REST API terpadu untuk 4 model ML Depot Air Minum Tirta Mandiri: "
+        "(1) Klasifikasi intent pesan pelanggan (TF-IDF + Logistic Regression) sebelum LangGraph/OpenRouter, "
+        "(2) Prediksi Delivery ETA (Ridge), (3) Potabilitas air tabular (ExtraTrees), "
+        "dan (4) Inspeksi visual sampel air (MobileNetV3-Small ONNX + RandomForest)."
     ),
     version="0.1.0",
 )
@@ -58,6 +59,32 @@ def _service() -> ModelService:
 
 def _depot_ml() -> DepotMlService:
     return get_depot_ml_service()
+
+
+@app.get("/", tags=["system"])
+def root(service: ModelService = Depends(_service)) -> dict:
+    try:
+        depot_statuses = _depot_ml().status()
+    except Exception:
+        depot_statuses = {"delivery_eta": False, "water_tabular": False, "water_image": False}
+
+    return {
+        "service": "Tirta Mandiri AI & Machine Learning API",
+        "status": "ok" if service.is_loaded else "degraded",
+        "version": "0.1.0",
+        "docs": "/docs",
+        "health": "/health",
+        "model_loaded": service.is_loaded,
+        "depot_models_loaded": depot_statuses,
+        "endpoints": [
+            "GET /health",
+            "GET /model-info",
+            "POST /classify",
+            "GET /depot-model-info",
+            "POST /predict-delivery-eta",
+            "POST /predict-water-quality",
+        ],
+    }
 
 
 @app.get("/health", response_model=HealthResponse, tags=["system"])

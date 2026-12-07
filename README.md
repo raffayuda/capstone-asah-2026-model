@@ -177,6 +177,7 @@ Dokumentasi interaktif tersedia di `GET /docs` (Swagger UI), misalnya di deploym
 
 | Method | Path | Fungsi |
 |---|---|---|
+| `GET` | `/` | Ringkasan API, kesiapan ke-4 model, serta tautan `/docs` dan `/health` |
 | `GET` | `/health` | Status kesehatan service, kesiapan model NLP, serta status `depot_models_loaded` (`delivery_eta`, `water_tabular`, `water_image`) |
 | `GET` | `/model-info` | Versi, daftar 6 label, metrik evaluasi NLP (`metrics.json`), dan disclaimer |
 | `POST` | `/classify` | Klasifikasi 1 teks (`{"text": "..."}`) -> `label`, `confidence`, `needs_clarification`, `next_action`, `alternatives` |
@@ -204,15 +205,15 @@ uvicorn app.main:app --reload --port 8000
 
 ---
 
-## Pengujian (`pytest` — 23 Kasus Uji)
+## Pengujian (`pytest` — 24 Kasus Uji)
 
-Suite pengujian otomatis di [tests/](tests/) memverifikasi kontrak API dan perilaku keempat model (`23 passed`):
+Suite pengujian otomatis di [tests/](tests/) memverifikasi kontrak API dan perilaku keempat model (`24 passed`):
 
 ```bash
 pytest -v
 ```
 
 Ringkasan cakupan uji:
-- **`tests/test_api.py` (13 test):** Endpoint `/health`, `/model-info`, bentuk output `/classify` untuk ke-6 kategori label, penolakan input kosong/spasi/`>500` karakter/field hilang (`400`/`422`), dan status `503` bila artefak model tidak tersedia.
+- **`tests/test_api.py` (14 test):** Endpoint `/` (service overview), `/health`, `/model-info`, bentuk output `/classify` untuk ke-6 kategori label, penolakan input kosong/spasi/`>500` karakter/field hilang (`400`/`422`), dan status `503` bila artefak model tidak tersedia.
 - **`tests/test_depot_ml.py` (3 test):** Kesiapan ke-3 model di `/health` dan `/depot-model-info` (memastikan backbone `mobilenet_v3_small+color` `596` dimensi aktif), prediksi `/predict-delivery-eta` jarak dekat vs jauh/macet, serta prediksi gabungan tabular + citra PNG di `/predict-water-quality`.
 - **`tests/test_model_service.py` (7 test):** Pelaporan model missing, validasi panjang & whitespace input, konsistensi `confidence_threshold` (`0.60` vs `0.999` vs `0.0`), pengurutan probabilitas `alternatives`, dan trimming teks.
