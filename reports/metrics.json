@@ -1,0 +1,173 @@
+{
+  "model_version": "0.1.0",
+  "selected_model": "tfidf_word12_logreg",
+  "test_metrics": {
+    "accuracy": 0.9618320610687023,
+    "macro_f1": 0.9618789521228547,
+    "weighted_f1": 0.9616872504602908,
+    "brier": 0.8018548235482411,
+    "per_class": {
+      "harga_produk": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "support": 21
+      },
+      "pemesanan": {
+        "precision": 0.9565217391304348,
+        "recall": 1.0,
+        "f1_score": 0.9777777777777777,
+        "support": 22
+      },
+      "jam_operasional": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "support": 22
+      },
+      "keluhan": {
+        "precision": 0.9545454545454546,
+        "recall": 0.9130434782608695,
+        "f1_score": 0.9333333333333333,
+        "support": 23
+      },
+      "informasi_umum": {
+        "precision": 0.9047619047619048,
+        "recall": 0.95,
+        "f1_score": 0.926829268292683,
+        "support": 20
+      },
+      "lainnya": {
+        "precision": 0.9545454545454546,
+        "recall": 0.9130434782608695,
+        "f1_score": 0.9333333333333333,
+        "support": 23
+      }
+    },
+    "confusion_matrix": [
+      [
+        21,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        22,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        22,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        21,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        19,
+        1
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        1,
+        21
+      ]
+    ]
+  },
+  "holdout_metrics": {
+    "rows": 50,
+    "macro_f1": 0.8425940072998896,
+    "accuracy": 0.88,
+    "report": "                 precision    recall  f1-score   support\n\n   harga_produk       1.00      0.70      0.82        10\n      pemesanan       0.91      1.00      0.95        10\njam_operasional       0.75      0.50      0.60         6\n        keluhan       1.00      1.00      1.00        10\n informasi_umum       0.57      1.00      0.73         4\n        lainnya       0.91      1.00      0.95        10\n\n       accuracy                           0.88        50\n      macro avg       0.86      0.87      0.84        50\n   weighted avg       0.90      0.88      0.88        50\n"
+  },
+  "threshold_analysis": {
+    "active_threshold": 0.6,
+    "suggested_threshold": 0.7,
+    "rows": [
+      {
+        "threshold": 0.4,
+        "coverage": 0.916030534351145,
+        "accuracy_covered": 0.975,
+        "accuracy_clarified": 0.8181818181818182,
+        "clarified_count": 11
+      },
+      {
+        "threshold": 0.5,
+        "coverage": 0.8702290076335878,
+        "accuracy_covered": 0.9824561403508771,
+        "accuracy_clarified": 0.8235294117647058,
+        "clarified_count": 17
+      },
+      {
+        "threshold": 0.6,
+        "coverage": 0.8091603053435115,
+        "accuracy_covered": 0.9905660377358491,
+        "accuracy_clarified": 0.84,
+        "clarified_count": 25
+      },
+      {
+        "threshold": 0.7,
+        "coverage": 0.7022900763358778,
+        "accuracy_covered": 1.0,
+        "accuracy_clarified": 0.8717948717948718,
+        "clarified_count": 39
+      },
+      {
+        "threshold": 0.8,
+        "coverage": 0.5648854961832062,
+        "accuracy_covered": 1.0,
+        "accuracy_clarified": 0.9122807017543859,
+        "clarified_count": 57
+      },
+      {
+        "threshold": 0.9,
+        "coverage": 0.3893129770992366,
+        "accuracy_covered": 1.0,
+        "accuracy_clarified": 0.9375,
+        "clarified_count": 80
+      }
+    ]
+  },
+  "labels": [
+    "harga_produk",
+    "pemesanan",
+    "jam_operasional",
+    "keluhan",
+    "informasi_umum",
+    "lainnya"
+  ],
+  "confidence_threshold": 0.6,
+  "dataset_summary": {
+    "total_rows": 655,
+    "per_class": {
+      "harga_produk": 104,
+      "pemesanan": 112,
+      "jam_operasional": 110,
+      "keluhan": 115,
+      "informasi_umum": 101,
+      "lainnya": 113
+    },
+    "is_synthetic": true
+  }
+}

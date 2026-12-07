@@ -1,0 +1,15 @@
+Evaluasi dataset holdout (variasi baru, tidak dipakai training)
+Model: tfidf_word12_logreg | Macro F1: 0.8426
+------------------------------------------------------------
+                 precision    recall  f1-score   support
+
+   harga_produk       1.00      0.70      0.82        10
+      pemesanan       0.91      1.00      0.95        10
+jam_operasional       0.75      0.50      0.60         6
+        keluhan       1.00      1.00      1.00        10
+ informasi_umum       0.57      1.00      0.73         4
+        lainnya       0.91      1.00      0.95        10
+
+       accuracy                           0.88        50
+      macro avg       0.86      0.87      0.84        50
+   weighted avg       0.90      0.88      0.88        50

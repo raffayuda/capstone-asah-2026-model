@@ -225,7 +225,12 @@ class DepotMlService:
             probs = self.water_image_artifact["pipeline"].predict_proba(vec.reshape(1, -1))[0]
             clean_prob = float(probs[0])
             dirty_prob = float(probs[1])
-            visual_label = "DIRTY" if dirty_prob >= 0.5 else "CLEAN"
+            if dirty_prob >= 0.65:
+                visual_label = "DIRTY"
+            elif clean_prob >= 0.65:
+                visual_label = "CLEAN"
+            else:
+                visual_label = "UNCERTAIN"
             image_pred = WaterImagePrediction(
                 visual_label=visual_label,
                 clean_probability=round(clean_prob, 4),
@@ -238,14 +243,18 @@ class DepotMlService:
                 reasons.append(
                     f"Analisis visual foto mendeteksi air/filter keruh/kotor (skor {dirty_prob * 100:.0f}%)."
                 )
-            elif dirty_prob >= 0.5:
+            elif dirty_prob >= 0.65:
                 severity = max(severity, 1)
                 reasons.append(
                     f"Foto menunjukkan indikasi agak keruh/berwarna (skor {dirty_prob * 100:.0f}%)."
                 )
-            else:
+            elif clean_prob >= 0.65:
                 reasons.append(
                     f"Analisis visual foto tampak jernih (skor bersih {clean_prob * 100:.0f}%)."
+                )
+            else:
+                reasons.append(
+                    f"Analisis visual foto belum yakin (bersih {clean_prob * 100:.0f}% vs keruh {dirty_prob * 100:.0f}%); unggah foto sampel air/filter close-up agar lebih akurat."
                 )
 
         if not reasons:

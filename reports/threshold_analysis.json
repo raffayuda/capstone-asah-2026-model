@@ -1,0 +1,50 @@
+{
+  "model": "tfidf_word12_logreg",
+  "active_threshold": 0.6,
+  "suggested_threshold": 0.7,
+  "note": "Saran ambang adalah heuristik (akurasi tertinggi pada cakupan >= 0.6). Confidence tetap belum tentu sama dengan peluang benar yang terkalibrasi.",
+  "rows": [
+    {
+      "threshold": 0.4,
+      "coverage": 0.916030534351145,
+      "accuracy_covered": 0.975,
+      "accuracy_clarified": 0.8181818181818182,
+      "clarified_count": 11
+    },
+    {
+      "threshold": 0.5,
+      "coverage": 0.8702290076335878,
+      "accuracy_covered": 0.9824561403508771,
+      "accuracy_clarified": 0.8235294117647058,
+      "clarified_count": 17
+    },
+    {
+      "threshold": 0.6,
+      "coverage": 0.8091603053435115,
+      "accuracy_covered": 0.9905660377358491,
+      "accuracy_clarified": 0.84,
+      "clarified_count": 25
+    },
+    {
+      "threshold": 0.7,
+      "coverage": 0.7022900763358778,
+      "accuracy_covered": 1.0,
+      "accuracy_clarified": 0.8717948717948718,
+      "clarified_count": 39
+    },
+    {
+      "threshold": 0.8,
+      "coverage": 0.5648854961832062,
+      "accuracy_covered": 1.0,
+      "accuracy_clarified": 0.9122807017543859,
+      "clarified_count": 57
+    },
+    {
+      "threshold": 0.9,
+      "coverage": 0.3893129770992366,
+      "accuracy_covered": 1.0,
+      "accuracy_clarified": 0.9375,
+      "clarified_count": 80
+    }
+  ]
+}

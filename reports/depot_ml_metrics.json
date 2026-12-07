@@ -1,0 +1,105 @@
+{
+  "trained_at": "2026-12-06T02:28:03.247031+00:00",
+  "delivery_eta": {
+    "selected_model": "ridge",
+    "rows": 1000,
+    "train_rows": 800,
+    "test_rows": 200,
+    "test_metrics": {
+      "mae": 6.068,
+      "rmse": 8.954,
+      "r2": 0.8211
+    },
+    "comparison": {
+      "ridge": {
+        "mae": 6.068,
+        "rmse": 8.954,
+        "r2": 0.8211
+      },
+      "random_forest": {
+        "mae": 6.65,
+        "rmse": 9.51,
+        "r2": 0.7982
+      },
+      "gradient_boosting": {
+        "mae": 6.514,
+        "rmse": 9.294,
+        "r2": 0.8073
+      }
+    }
+  },
+  "water_tabular": {
+    "selected_model": "extra_trees",
+    "rows": 3276,
+    "train_rows": 2620,
+    "test_rows": 656,
+    "medians": {
+      "ph": 7.0368,
+      "Hardness": 196.9676,
+      "Solids": 20927.8336,
+      "Chloramines": 7.1303,
+      "Sulfate": 333.0735,
+      "Conductivity": 421.885,
+      "Organic_carbon": 14.2183,
+      "Trihalomethanes": 66.6225,
+      "Turbidity": 3.955
+    },
+    "test_metrics": {
+      "accuracy": 0.6479,
+      "macro_f1": 0.4973,
+      "roc_auc": 0.6733
+    },
+    "comparison": {
+      "logistic_regression": {
+        "accuracy": 0.5244,
+        "macro_f1": 0.5186,
+        "roc_auc": 0.5474
+      },
+      "random_forest": {
+        "accuracy": 0.6707,
+        "macro_f1": 0.5745,
+        "roc_auc": 0.6683
+      },
+      "extra_trees": {
+        "accuracy": 0.6479,
+        "macro_f1": 0.4973,
+        "roc_auc": 0.6733
+      },
+      "gradient_boosting": {
+        "accuracy": 0.6631,
+        "macro_f1": 0.567,
+        "roc_auc": 0.6462
+      }
+    }
+  },
+  "water_image": {
+    "selected_model": "random_forest",
+    "backbone": "mobilenet_v3_small+color",
+    "feature_dim": 596,
+    "train_rows": 47,
+    "augmented_train_rows": 282,
+    "test_rows": 14,
+    "test_metrics": {
+      "accuracy": 0.9286,
+      "macro_f1": 0.9251,
+      "roc_auc": 1.0
+    },
+    "comparison": {
+      "logistic_regression": {
+        "accuracy": 0.9286,
+        "macro_f1": 0.9251,
+        "roc_auc": 1.0
+      },
+      "svm_rbf": {
+        "accuracy": 0.9286,
+        "macro_f1": 0.9251,
+        "roc_auc": 1.0
+      },
+      "random_forest": {
+        "accuracy": 0.9286,
+        "macro_f1": 0.9251,
+        "roc_auc": 1.0
+      }
+    }
+  }
+}

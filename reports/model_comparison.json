@@ -1,0 +1,36 @@
+{
+  "note": "Semua kandidat memakai TF-IDF dan dievaluasi pada split test yang sama (stratified, seed tetap). Model terpilih adalah macro F1 tertinggi. Brier mengukur kualitas kalibrasi confidence (makin kecil makin baik).",
+  "selected_model": "tfidf_word12_logreg",
+  "candidates": {
+    "tfidf_word12_logreg": {
+      "accuracy": 0.9618,
+      "macro_f1": 0.9619,
+      "weighted_f1": 0.9617,
+      "brier": 0.8019
+    },
+    "tfidf_char35_logreg": {
+      "accuracy": 0.9618,
+      "macro_f1": 0.9614,
+      "weighted_f1": 0.9618,
+      "brier": 0.8148
+    },
+    "tfidf_word12_nb": {
+      "accuracy": 0.8702,
+      "macro_f1": 0.8657,
+      "weighted_f1": 0.8658,
+      "brier": 0.7658
+    },
+    "tfidf_word12_logreg_calibrated": {
+      "accuracy": 0.9466,
+      "macro_f1": 0.9461,
+      "weighted_f1": 0.946,
+      "brier": 0.8751
+    },
+    "tfidf_word12_svc": {
+      "accuracy": 0.9466,
+      "macro_f1": 0.9461,
+      "weighted_f1": 0.946,
+      "brier": 0.8874
+    }
+  }
+}

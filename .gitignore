@@ -16,11 +16,8 @@ env/
 models/*.joblib
 models/model_metadata.json
 
-# Data olahan & laporan (hasilkan ulang dari pipeline)
+# Data olahan hasil split sementara (dihasilkan ulang dari pipeline)
 data/processed/*.csv
-reports/*.json
-reports/*.txt
-reports/*.png
 
 # Dataset mentah berisi data pribadi JANGAN di-commit ke repositori publik.
 # Dataset sintetis pada folder ini aman untuk di-commit.

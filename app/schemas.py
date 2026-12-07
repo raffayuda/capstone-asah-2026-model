@@ -103,7 +103,7 @@ class WaterQualityRequest(BaseModel):
 
 
 class WaterImagePrediction(BaseModel):
-    visual_label: Literal["CLEAN", "DIRTY"]
+    visual_label: Literal["CLEAN", "DIRTY", "UNCERTAIN"]
     clean_probability: float
     dirty_probability: float
     stats: dict[str, float]
