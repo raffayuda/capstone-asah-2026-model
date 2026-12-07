@@ -6,7 +6,7 @@ Layanan ini menyediakan **4 model terlatih** dalam satu API servis (berjalan di 
 1. **Klasifikasi Intent Pesan Pelanggan (NLP)** — tahap pra-generatif sebelum orkestrasi **LangGraph (`StateGraph`) + OpenRouter**, untuk mengenali maksud pesan pelanggan, mengeluarkan *confidence score*, dan menentukan `next_action`.
 2. **Prediksi Estimasi Waktu Pengantaran (`Delivery ETA`)** — model regresi **Ridge** berbasis jarak, cuaca, kepadatan lalu lintas, waktu pengantaran, jenis kendaraan, waktu persiapan, dan pengalaman kurir.
 3. **Prediksi Potabilitas Air Tabular (`Water Tabular`)** — model klasifikasi **ExtraTrees** untuk menilai kelayakan air minum dari 9 parameter kimia-fisika (pH, TDS/`Solids`, kekerasan, kloramin, sulfat, konduktivitas, karbon organik, trihalometana, turbiditas).
-4. **Inspeksi Visual Sampel Air & Filter (`Water Vision`)** — model klasifikasi **RandomForest** di atas embedding **MobileNetV3-Small ONNX (`576` dimensi)** + **statistik warna & tepi (`20` dimensi)** = **596 fitur** untuk mendeteksi gambar air/katrid bersih (`CLEAN`), keruh/kotor (`DIRTY`), atau belum yakin (`UNCERTAIN`).
+4. **Inspeksi Visual Sampel Air & Filter (`Water Vision`)** — model klasifikasi **SVM (RBF Kernel)** di atas embedding **MobileNetV3-Small ONNX (`576` dimensi)** + **statistik warna & tepi (`20` dimensi)** = **596 fitur** untuk mendeteksi gambar air/katrid bersih (`CLEAN`), keruh/kotor (`DIRTY`), atau belum yakin (`UNCERTAIN`).
 
 ---
 
@@ -35,9 +35,9 @@ Backend Express.js + LangGraph StateGraph (Vercel)
 | NLP Classifier | scikit-learn (`TfidfVectorizer` + `LogisticRegression`) | Klasifikasi 6 kategori maksud pesan pelanggan |
 | Regresi & Tabular ML | scikit-learn (`Ridge`, `ExtraTreesClassifier`, `SimpleImputer`, `StandardScaler`, `OneHotEncoder`) | Prediksi Delivery ETA & potabilitas air tabular |
 | Computer Vision Feature Extractor | **ONNX Runtime** (`mobilenet_v3_small.onnx`), **Pillow**, NumPy | Ekstraksi fitur embedding MobileNetV3-Small (576-d) + statistik warna/HSV/tepi (20-d) pada CPU hemat RAM |
-| Klasifikasi Visual & Serialisasi | `RandomForestClassifier`, `joblib` | Klasifikasi gambar air/katrid bersih vs kotor & penyimpanan artefak |
+| Klasifikasi Visual & Serialisasi | `SVC` (RBF Kernel), `RandomForestClassifier`, `joblib` | Klasifikasi gambar air/katrid bersih vs kotor & penyimpanan artefak |
 | Evaluasi & Visualisasi | Matplotlib, Pandas, scikit-learn metrics | Laporan klasifikasi, *confusion matrix*, *threshold analysis* |
-| Pengujian | pytest, HTTPX (`TestClient`) | Pengujian otomatis API & layanan ML (23 test kasus) |
+| Pengujian | pytest, HTTPX (`TestClient`) | Pengujian otomatis API & layanan ML (24 test kasus) |
 
 ---
 
@@ -50,7 +50,7 @@ Semua dataset mentah terdokumentasi sumber dan lisensinya sesuai prinsip reprodu
 | **1. Intent NLP Pesan** | `data/raw/dataset.csv`, `data/raw/dataset_holdout.csv` | Dataset internal berlabel sintetis Bahasa Indonesia milik tim (**Tirta Mandiri**) — disusun menyerupai gaya bahasa WhatsApp/chat pelanggan Indonesia | `655` baris utama (80:20 stratified -> `524` train / `131` test) + `50` baris *holdout* terpisah |
 | **2. Delivery ETA** | `data/raw/delivery/Food_Delivery_Times.csv` | Kaggle: [`denkuznetz/food-delivery-time-prediction`](https://www.kaggle.com/datasets/denkuznetz/food-delivery-time-prediction) (Lisensi: **Apache 2.0**) | `1.000` baris (`800` train / `200` test, seed `42`) |
 | **3. Water Tabular** | `data/raw/water-tabular/water_potability.csv` | Kaggle: [`adityakadiwal/water-potability`](https://www.kaggle.com/datasets/adityakadiwal/water-potability) (Data publik Kaggle) | `3.276` baris (`2.620` train / `656` test, 80:20 stratified, seed `42`) |
-| **4. Water Image Vision** | `data/raw/water-images/` (`train/` & `test/`) | Kaggle: [`elvinagammed/clean-dirty-water-dataset`](https://www.kaggle.com/datasets/elvinagammed/clean-dirty-water-dataset) (Data publik Kaggle) | `47` foto train asli -> `282` vektor latih via augmentasi 6x + `14` foto test murni (`9` Clean, `5` Dirty) |
+| **4. Water Image Vision** | `data/raw/water-images/` (`train/` & `test/`) | Gabungan Kaggle [`elvinagammed/clean-dirty-water-dataset`](https://www.kaggle.com/datasets/elvinagammed/clean-dirty-water-dataset) + Roboflow [`image-clasifikasi/dataset-air-bersih`](https://universe.roboflow.com/image-clasifikasi/dataset-air-bersih) & [`dataset-air-kotor`](https://universe.roboflow.com/image-clasifikasi/dataset-air-kotor) (`CC BY 4.0`, deduplikasi bersih) | `187` foto train asli (`101` Clean, `86` Dirty) -> `1.122` vektor latih via augmentasi 6x + `73` foto test murni (`38` Clean, `35` Dirty) |
 
 Backbone visual `models/mobilenet_v3_small.onnx` diturunkan dari arsitektur **MobileNetV3-Small** pretrained ImageNet-1K (dikonversi ke format ONNX agar ringan dan stabil di server CPU 512 MB tanpa PyTorch saat runtime).
 
@@ -71,8 +71,8 @@ Backbone visual `models/mobilenet_v3_small.onnx` diturunkan dari arsitektur **Mo
 - Pembagian menggunakan `train_test_split(..., test_size=0.2, stratify=y, random_state=42)` dan imputasi median di dalam `Pipeline` (`SimpleImputer(strategy="median")` + `StandardScaler()`) sehingga median tidak bocor dari set uji. Evaluasi diprioritaskan pada **ROC AUC** dan **Macro-F1** selain akurasi.
 
 ### 4. Water Image Vision (`src/depot_models.py`, `src/features.py`)
-- Split latih asli berukuran kecil dan **tidak seimbang ~2:1** (`31` `Clean-samples` vs `16` `Dirty-samples`; total `47` gambar).
-- **Strategi augmentasi bebas kebocoran data:** Augmentasi deterministik **6x** (`Original`, `Mirror Horizontal`, `Flip Vertikal`, `Center Zoom 85%`, `Brightness 0.92x`, `Brightness 1.08x`) diterapkan **hanya pada split `train`** sehingga menghasilkan **`282` vektor latih** (`186` Clean, `96` Dirty), sedangkan **`14` gambar split `test` tetap 100% murni** (`9` Clean, `5` Dirty).
+- Penggabungan `water-images` awal (`47` train + `14` test) dengan pasangan `dataset-air-bersih` & `dataset-air-kotor` dari Roboflow menghasilkan **`187` foto latih unik** (`101` `Clean-samples`, `86` `Dirty-samples`) serta **`73` foto uji murni** (`38` Clean, `35` Dirty) setelah deduplikasi versi augmentasi Roboflow (memilih salinan bebas *salt-and-pepper noise* serta memisahkan 1 foto `Bersih Keruh`).
+- **Strategi augmentasi bebas kebocoran data:** Augmentasi deterministik **6x** (`Original`, `Mirror Horizontal`, `Flip Vertikal`, `Center Zoom 85%`, `Brightness 0.92x`, `Brightness 1.08x`) diterapkan **hanya pada split `train`** sehingga menghasilkan **`1.122` vektor latih**, sedangkan **`73` gambar split `test` tetap 100% murni**.
 - Seluruh kandidat model juga memakai `class_weight="balanced"`, dan inferensi menerapkan zona ambang `0.65`: skor `>= 0.65` diklasifikasikan `CLEAN` atau `DIRTY`, sedangkan nilai tengah (`< 0.65`) dikembalikan sebagai **`UNCERTAIN`** agar gambar yang buram/di luar domain tidak langsung diklaim kotor.
 
 ---
@@ -116,17 +116,17 @@ Semua metrik berikut berasal dari laporan evaluasi resmi (`reports/metrics.json`
 
 - **Alasan pemilihan:** Pemeringkatan skor probabilitas layak/tidak layak lebih penting daripada klasifikasi biner kaku karena sistem menggabungkan prediksi ML dengan aturan ambang batas Permenkes (`pH 6.5–8.5`, `TDS < 300 ppm`). **ExtraTrees** memiliki **ROC AUC tertinggi (`0.6733`)** untuk diskriminasi risiko.
 
-### D. Water Visual Cleanliness (`14` foto Test Split murni)
+### D. Water Visual Cleanliness (`73` foto Test Split murni)
 
 Kombinasi fitur: **MobileNetV3-Small ONNX (`576-d`) + statistik warna/HSV/tepi (`20-d`) = `596` dimensi**.
 
 | Kandidat Model | Accuracy | Macro F1 | ROC AUC | Status |
 |---|---:|---:|---:|---|
-| **`random_forest`** (`n_estimators=250, class_weight="balanced"`) | **0.9286** | **0.9251** | **1.0000** | **Terpilih** |
-| `svm_rbf` | 0.9286 | 0.9251 | 1.0000 | Kandidat |
-| `logistic_regression` | 0.9286 | 0.9251 | 1.0000 | Kandidat |
+| **`svm_rbf`** (`C=1.5, class_weight="balanced"`) | **1.0000** | **1.0000** | **1.0000** | **Terpilih** |
+| `logistic_regression` (`C=0.3, class_weight="balanced"`) | 0.9863 | 0.9863 | 1.0000 | Kandidat |
+| `random_forest` (`n_estimators=250, class_weight="balanced"`) | 0.9863 | 0.9863 | 1.0000 | Kandidat |
 
-- **Dampak augmentasi & MobileNetV3:** Dengan dataset asli yang hanya `47` gambar, augmentasi 6x memperkaya ruang variasi latih menjadi `282` sampel tanpa menyentuh set uji (`14` gambar). Ketiga kandidat mencapai **Accuracy `92,9%`**, **Macro F1 `0,9251`**, dan **ROC AUC `1,0`**, dengan `random_forest` dipilih karena tahan *noise* warna dan tidak sensitif skala fitur non-linier.
+- **Dampak perluasan dataset & MobileNetV3:** Penambahan 199 foto unik berwadah seragam (toples bening `dataset-air-bersih` vs `dataset-air-kotor`) bersama `water-images` awal (`187` train -> `1.122` vektor aug 6x; `73` test murni) menaikkan akurasi test dari `92,86%` (14 test) menjadi **`100,0%` (`svm_rbf`)** serta **`98,63%`** pada `LogisticRegression` dan `RandomForest`, sambil tetap menjaga ukuran dataset mentah hanya `5,28 MB`.
 
 ---
 

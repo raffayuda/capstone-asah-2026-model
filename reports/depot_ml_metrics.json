@@ -1,5 +1,5 @@
 {
-  "trained_at": "2026-12-06T02:28:03.247031+00:00",
+  "trained_at": "2026-12-07T12:45:58.375095+00:00",
   "delivery_eta": {
     "selected_model": "ridge",
     "rows": 1000,
@@ -73,31 +73,31 @@
     }
   },
   "water_image": {
-    "selected_model": "random_forest",
+    "selected_model": "svm_rbf",
     "backbone": "mobilenet_v3_small+color",
     "feature_dim": 596,
-    "train_rows": 47,
-    "augmented_train_rows": 282,
-    "test_rows": 14,
+    "train_rows": 187,
+    "augmented_train_rows": 1122,
+    "test_rows": 73,
     "test_metrics": {
-      "accuracy": 0.9286,
-      "macro_f1": 0.9251,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
       "roc_auc": 1.0
     },
     "comparison": {
       "logistic_regression": {
-        "accuracy": 0.9286,
-        "macro_f1": 0.9251,
+        "accuracy": 0.9863,
+        "macro_f1": 0.9863,
         "roc_auc": 1.0
       },
       "svm_rbf": {
-        "accuracy": 0.9286,
-        "macro_f1": 0.9251,
+        "accuracy": 1.0,
+        "macro_f1": 1.0,
         "roc_auc": 1.0
       },
       "random_forest": {
-        "accuracy": 0.9286,
-        "macro_f1": 0.9251,
+        "accuracy": 0.9863,
+        "macro_f1": 0.9863,
         "roc_auc": 1.0
       }
     }

@@ -1,7 +1,7 @@
 Laporan klasifikasi pesan pelanggan
 Model terpilih : tfidf_word12_logreg
 Versi model    : 0.1.0
-Waktu          : 2026-12-04T09:26:33.129454+00:00
+Waktu          : 2026-12-07T12:45:56.919212+00:00
 Data test      : 131 baris (stratified 80:20, seed=42)
 Macro F1       : 0.9619
 Accuracy       : 0.9618
