@@ -323,3 +323,20 @@ Ringkasan cakupan uji:
 - **`tests/test_api.py` (14 test):** Endpoint `/` (service overview), `/health`, `/model-info`, bentuk output `/classify` untuk ke-6 kategori label, penolakan input kosong/spasi/`>500` karakter/field hilang (`400`/`422`), dan status `503` bila artefak model tidak tersedia.
 - **`tests/test_depot_ml.py` (3 test):** Kesiapan ke-3 model di `/health` dan `/depot-model-info` (memastikan backbone `mobilenet_v3_small+color` `596` dimensi aktif), prediksi `/predict-delivery-eta` jarak dekat vs jauh/macet, serta prediksi gabungan tabular + citra PNG di `/predict-water-quality`.
 - **`tests/test_model_service.py` (7 test):** Pelaporan model missing, validasi panjang & whitespace input, konsistensi `confidence_threshold` (`0.60` vs `0.999` vs `0.0`), pengurutan probabilitas `alternatives`, dan trimming teks.
+
+---
+
+## Sumber & Sitasi
+
+Dataset dan komponen pihak ketiga yang dipakai, khususnya pada pipeline kekeruhan air:
+
+- **Dataset WaTur** — Lozano Wilches, L. M., Jantarakasem, C., Sioné, L., Templeton, M. R., & Mikolajczyk, K. (2022). *Estimating water turbidity from a smartphone camera.* 33rd British Machine Vision Conference (BMVC 2022), London, UK, p. 880. Repository: [`lml418/WaTur-Water-Turbidity-Dataset`](https://github.com/lml418/WaTur-Water-Turbidity-Dataset).
+- **Versi jurnal** — Lozano Wilches, L. M., Jantarakasem, C., Sioné, L., Templeton, M. R., & Mikolajczyk, K. (2024). *Estimating drinking water turbidity using images collected by a smartphone camera.* AQUA — Water Infrastructure, Ecosystems and Society, 73(6), 1277. DOI: [10.2166/aqua.2024.085](https://doi.org/10.2166/aqua.2024.085).
+- **MobileNetV3-Small** — Howard, A., Sandler, M., Chu, G., Chen, L.-C., Chen, B., Tan, M., Wang, W., Zhu, Y., Pang, R., Vasudevan, V., Le, Q. V., & Adam, H. (2019). *Searching for MobileNetV3.* Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV).
+- **scikit-learn** — Pedregosa, F., et al. (2011). *Scikit-learn: Machine Learning in Python.* Journal of Machine Learning Research, 12, 2825–2830.
+- **ONNX Runtime** — Microsoft. *ONNX Runtime.* [https://onnxruntime.ai](https://onnxruntime.ai)
+
+### Catatan penggunaan
+
+- Dataset WaTur adalah **karya pihak ketiga** dan dipakai sebagai **adopsi/adaptasi** pendekatan, **bukan** metode baru. Repositori dataset tidak menyertakan file lisensi; gambar tidak di-commit ke repo ini (`data/raw/watur/` di-`.gitignore`) dan sebaiknya tidak di-redistribusi.
+- Model kekeruhan hanya **memperkirakan NTU** (salah satu indikator kualitas air), **bukan** menentukan potabilitas atau kelayakan minum.
