@@ -54,7 +54,7 @@ Semua dataset mentah terdokumentasi sumber dan lisensinya sesuai prinsip reprodu
 | **2. Delivery ETA** | `data/raw/delivery/Food_Delivery_Times.csv` | Kaggle: [`denkuznetz/food-delivery-time-prediction`](https://www.kaggle.com/datasets/denkuznetz/food-delivery-time-prediction) (Lisensi: **Apache 2.0**) | `1.000` baris (`800` train / `200` test, seed `42`) |
 | **3. Water Tabular** | `data/raw/water-tabular/water_potability.csv` | Kaggle: [`adityakadiwal/water-potability`](https://www.kaggle.com/datasets/adityakadiwal/water-potability) (Data publik Kaggle) | `3.276` baris (`2.620` train / `656` test, 80:20 stratified, seed `42`) |
 | **4. Water Image Vision** | `data/raw/water-images/` (`train/` & `test/`) | Kaggle: [`elvinagammed/clean-dirty-water-dataset`](https://www.kaggle.com/datasets/elvinagammed/clean-dirty-water-dataset) (Data publik Kaggle) | `47` foto train asli -> `282` vektor latih via augmentasi 6x + `14` foto test murni (`9` Clean, `5` Dirty) |
-| **5. Water Turbidity (WaTur)** | `data/raw/watur/` (**di-clone lokal, tidak di-commit**; lihat `.gitignore`) | GitHub: [`lml418/WaTur-Water-Turbidity-Dataset`](https://github.com/lml418/WaTur-Water-Turbidity-Dataset) — dataset riset turbiditas air (Formazin, Kaolin, Clear Plastic) | `18.367` gambar dipakai: Formazine `14.962`, Kaolin `2.149`, Clear Plastic `1.256`; `Text` `2.228` di-skip. Split per segmen 70/15/15 -> `12.859` train / `2.751` val / `2.757` test |
+| **5. Water Turbidity (WaTur)** | `data/raw/watur/` (**di-clone lokal, tidak di-commit**; lihat `.gitignore`) | GitHub: [`lml418/WaTur-Water-Turbidity-Dataset`](https://github.com/lml418/WaTur-Water-Turbidity-Dataset) — dataset riset turbiditas air (**bukan sampel air minum**; air sintetis formazin/kaolin) | `18.367` gambar dipakai: Formazine `14.962`, Kaolin `2.149`, Clear Plastic `1.256`; `Text` `2.228` di-skip. Split per segmen 70/15/15 -> `12.859` train / `2.751` val / `2.757` test |
 
 Backbone visual `models/mobilenet_v3_small.onnx` diturunkan dari arsitektur **MobileNetV3-Small** pretrained ImageNet-1K (dikonversi ke format ONNX agar ringan dan stabil di server CPU 512 MB tanpa PyTorch saat runtime).
 
@@ -170,6 +170,8 @@ Kombinasi fitur sama: **MobileNetV3-Small ONNX (`576-d`) + statistik warna (`20-
 ## Pipeline Kekeruhan Air (WaTur) — dalam pengembangan
 
 > **Status:** pipeline data + training **selesai** dan sudah di-push di branch `Amos`. **Belum diintegrasikan** ke endpoint `/predict-water-quality`; API saat ini masih memakai model `Water Vision` lama. Bagian ini mendokumentasikan pekerjaan tersebut agar bisa direview dan dilanjutkan.
+
+> **Catatan penting — bukan sampel air minum:** dataset WaTur berisi **air sintetis buatan lab**, bukan air minum nyata. `Formazine` adalah standar kalibrasi kekeruhan, `Kaolin` adalah lempung. Model ini hanya **memperkirakan tingkat kekeruhan (NTU)**, **bukan** menentukan air layak diminum. Klaim potabilitas tetap membutuhkan parameter lain (pH, TDS, logam berat, mikroba) dan uji laboratorium.
 
 ### Alur
 
