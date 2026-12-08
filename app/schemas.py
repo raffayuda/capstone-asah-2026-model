@@ -123,3 +123,49 @@ class WaterQualityResponse(BaseModel):
     recommended_action: str
     tabular_prediction: Optional[WaterTabularPrediction] = None
     image_prediction: Optional[WaterImagePrediction] = None
+
+
+class RagChunkInput(BaseModel):
+    chunk_id: str = Field(..., min_length=1, max_length=120)
+    source_type: str = Field(..., min_length=1, max_length=60)
+    source_id: Optional[str] = Field(None, max_length=120)
+    title: str = Field(..., min_length=1, max_length=200)
+    content: str = Field(..., min_length=1, max_length=4000)
+    embedding: list[float] = Field(..., min_length=1)
+
+
+class RagSyncRequest(BaseModel):
+    version_hash: Optional[str] = Field(None, max_length=128)
+    chunks: list[RagChunkInput] = Field(default_factory=list)
+
+
+class RagSyncResponse(BaseModel):
+    vector_backend: str
+    index_type: str
+    indexed: bool
+    total_chunks: int
+    dimension: Optional[int] = None
+    version_hash: Optional[str] = None
+
+
+class RagSearchRequest(BaseModel):
+    query_embedding: list[float] = Field(..., min_length=1)
+    top_k: int = Field(4, ge=1, le=20)
+    source_types: Optional[list[str]] = None
+
+
+class RagMatch(BaseModel):
+    chunk_id: str
+    source_type: str
+    source_id: Optional[str] = None
+    title: str
+    content: str
+    score: float
+
+
+class RagSearchResponse(BaseModel):
+    indexed: bool
+    vector_backend: str
+    dimension: Optional[int] = None
+    version_hash: Optional[str] = None
+    matches: list[RagMatch] = Field(default_factory=list)

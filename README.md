@@ -20,7 +20,8 @@ Backend Express.js + LangGraph StateGraph (Vercel)
    ├──► POST /classify               ──► Intent label, confidence, next_action
    ├──► POST /predict-delivery-eta   ──► Estimasi menit antar (ETA) + rentang min/max
    ├──► POST /predict-water-quality  ──► Skor risiko AMAN/WASPADA/PERLU_TINDAKAN + CLEAN/DIRTY/UNCERTAIN
-   └──► OpenRouter LLM + 5 Tools (harga, kualitas air, ETA, status pesanan, buat draf order)
+   ├──► POST /rag/sync & /rag/search  ──► Indeks & pencarian vektor FAISS IndexFlatIP untuk sistem RAG
+   └──► OpenRouter LLM & Embeddings + 5 Tools (harga, kualitas air, ETA, status pesanan, buat draf order)
 ```
 
 > Catatan kontrak: Parameter `NEXT_ACTION_CONTINUE` di `.env` default-nya bernilai `"continue_to_gemini"` demi kompatibilitas kontrak awal API (`PROMPT-MODEL`), dan dapat diubah (mis. `"continue_to_openrouter"`) tanpa mengubah kode. Di aplikasi utama, tahap generatif sudah menggunakan **OpenRouter** melalui **LangGraph**.
@@ -37,7 +38,8 @@ Backend Express.js + LangGraph StateGraph (Vercel)
 | Computer Vision Feature Extractor | **ONNX Runtime** (`mobilenet_v3_small.onnx`), **Pillow**, NumPy | Ekstraksi fitur embedding MobileNetV3-Small (576-d) + statistik warna/HSV/tepi (20-d) pada CPU hemat RAM |
 | Klasifikasi Visual & Serialisasi | `LogisticRegression`, `SVC`, `RandomForestClassifier`, `joblib` | Klasifikasi gambar air/katrid bersih vs kotor & seleksi cross-dataset |
 | Evaluasi & Visualisasi | Matplotlib, Pandas, scikit-learn metrics | Laporan klasifikasi, *confusion matrix*, *threshold analysis* |
-| Pengujian | pytest, HTTPX (`TestClient`) | Pengujian otomatis API & layanan ML (24 test kasus) |
+| Vector Database (RAG) | **FAISS (`faiss-cpu==1.10.0`, `IndexFlatIP`)** | Penyimpanan & pencarian *cosine similarity* chunk pengetahuan depot untuk sistem RAG |
+| Pengujian | pytest, HTTPX (`TestClient`) | Pengujian otomatis API, ML & FAISS RAG (25 test kasus) |
 
 ---
 
@@ -184,6 +186,9 @@ Dokumentasi interaktif tersedia di `GET /docs` (Swagger UI), misalnya di deploym
 | `GET` | `/depot-model-info` | Informasi model terpilih, metrik evaluasi, jumlah data & dimensi fitur 3 model Depot ML |
 | `POST` | `/predict-delivery-eta` | Input `distance_km`, `weather`, `traffic_level`, `time_of_day`, `vehicle_type`, `preparation_time_min`, `courier_experience_yrs` -> `estimated_minutes`, `min_minutes`, `max_minutes` |
 | `POST` | `/predict-water-quality` | Input opsional parameter kimia (`ph`, `tds_ppm`, `turbidity_ntu`, dll.) &/atau `image_base64` -> `risk_status` (`AMAN`/`WASPADA`/`PERLU_TINDAKAN`), `tabular_prediction`, `image_prediction` (`CLEAN`/`DIRTY`/`UNCERTAIN`), dan rekomendasi teknis |
+| `GET` | `/rag/status` | Status vector store FAISS (`IndexFlatIP`), dimensi, total chunk terindeks, dan `version_hash` |
+| `POST` | `/rag/sync` | Membangun / memperbarui indeks FAISS dari chunk pengetahuan depot & vektor embedding |
+| `POST` | `/rag/search` | Mencari *top-K* dokumen depot paling relevan berdasarkan *cosine similarity* embedding query (mendukung filter `source_types`) |
 
 ---
 
@@ -205,9 +210,9 @@ uvicorn app.main:app --reload --port 8000
 
 ---
 
-## Pengujian (`pytest` — 24 Kasus Uji)
+## Pengujian (`pytest` — 25 Kasus Uji)
 
-Suite pengujian otomatis di [tests/](tests/) memverifikasi kontrak API dan perilaku keempat model (`24 passed`):
+Suite pengujian otomatis di [tests/](tests/) memverifikasi kontrak API, keempat model ML, dan vector store FAISS RAG (`25 passed`):
 
 ```bash
 pytest -v
@@ -215,5 +220,6 @@ pytest -v
 
 Ringkasan cakupan uji:
 - **`tests/test_api.py` (14 test):** Endpoint `/` (service overview), `/health`, `/model-info`, bentuk output `/classify` untuk ke-6 kategori label, penolakan input kosong/spasi/`>500` karakter/field hilang (`400`/`422`), dan status `503` bila artefak model tidak tersedia.
-- **`tests/test_depot_ml.py` (3 test):** Kesiapan ke-3 model di `/health` dan `/depot-model-info` (memastikan backbone `mobilenet_v3_small+color` `596` dimensi aktif), prediksi `/predict-delivery-eta` jarak dekat vs jauh/macet, serta prediksi gabungan tabular + citra PNG di `/predict-water-quality`.
-- **`tests/test_model_service.py` (7 test):** Pelaporan model missing, validasi panjang & whitespace input, konsistensi `confidence_threshold` (`0.60` vs `0.999` vs `0.0`), pengurutan probabilitas `alternatives`, dan trimming teks.
+- **`tests/test_depot_ml.py` (3 test):** Kesiapan ke-3 model di `/health` dan `/depot-model-info` (memastikan backbone `mobilenet_v3_small+color` `596` dimensi, `selection_criterion`, `cross_dataset_metrics`, & `similarity_audit` aktif), prediksi `/predict-delivery-eta`, serta `/predict-water-quality`.
+- **`tests/test_model_service.py` (7 test):** Pelaporan model missing, validasi panjang & whitespace input, konsistensi `confidence_threshold`, pengurutan probabilitas `alternatives`, dan trimming teks.
+- **`tests/test_rag.py` (1 test komprehensif):** Siklus penuh FAISS `/rag/status`, `/rag/sync`, pencarian kemiripan kosinus `/rag/search`, filter `source_types`, validasi ketidakcocokan dimensi (`400`), dan reset indeks kosong.

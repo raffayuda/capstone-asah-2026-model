@@ -11,6 +11,9 @@ Endpoint:
     GET  /depot-model-info       ringkasan model ETA, kualitas air tabular & visual
     POST /predict-delivery-eta   prediksi estimasi waktu pengantaran (Ridge)
     POST /predict-water-quality  evaluasi potabilitas air tabular & foto (MobileNetV3)
+    GET  /rag/status             status indeks vector database FAISS
+    POST /rag/sync               sinkronisasi chunk pengetahuan depot ke FAISS
+    POST /rag/search             pencarian kemiripan cosine vector pada FAISS
 """
 
 from __future__ import annotations
@@ -26,6 +29,7 @@ from app.model_service import (
     ModelService,
     get_model_service,
 )
+from app.rag_store import FaissRagStore, get_rag_store
 from app.schemas import (
     ClassifyRequest,
     ClassifyResponse,
@@ -34,6 +38,10 @@ from app.schemas import (
     ErrorDetail,
     HealthResponse,
     ModelInfoResponse,
+    RagSearchRequest,
+    RagSearchResponse,
+    RagSyncRequest,
+    RagSyncResponse,
     WaterQualityRequest,
     WaterQualityResponse,
 )
@@ -44,10 +52,11 @@ logger = logging.getLogger("message-classifier")
 app = FastAPI(
     title="Tirta Mandiri AI & Machine Learning API",
     description=(
-        "REST API terpadu untuk 4 model ML Depot Air Minum Tirta Mandiri: "
+        "REST API terpadu untuk layanan ML, NLP & RAG Depot Air Minum Tirta Mandiri: "
         "(1) Klasifikasi intent pesan pelanggan (TF-IDF + Logistic Regression) sebelum LangGraph/OpenRouter, "
         "(2) Prediksi Delivery ETA (Ridge), (3) Potabilitas air tabular (ExtraTrees), "
-        "dan (4) Inspeksi visual sampel air (MobileNetV3-Small ONNX + RandomForest)."
+        "(4) Inspeksi visual sampel air (MobileNetV3-Small ONNX + Logistic Regression cross-dataset), "
+        "dan (5) Pencarian vektor semantik berbasis FAISS untuk sistem RAG."
     ),
     version="0.1.0",
 )
@@ -59,6 +68,10 @@ def _service() -> ModelService:
 
 def _depot_ml() -> DepotMlService:
     return get_depot_ml_service()
+
+
+def _rag_store() -> FaissRagStore:
+    return get_rag_store()
 
 
 @app.get("/", tags=["system"])
@@ -83,6 +96,9 @@ def root(service: ModelService = Depends(_service)) -> dict:
             "GET /depot-model-info",
             "POST /predict-delivery-eta",
             "POST /predict-water-quality",
+            "GET /rag/status",
+            "POST /rag/sync",
+            "POST /rag/search",
         ],
     }
 
@@ -176,4 +192,46 @@ def predict_water_quality(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(exc),
+        ) from exc
+
+
+@app.get("/rag/status", response_model=RagSyncResponse, tags=["rag"])
+def rag_status(store: FaissRagStore = Depends(_rag_store)) -> RagSyncResponse:
+    return RagSyncResponse(**store.status())
+
+
+@app.post("/rag/sync", response_model=RagSyncResponse, tags=["rag"])
+def rag_sync(
+    payload: RagSyncRequest,
+    store: FaissRagStore = Depends(_rag_store),
+) -> RagSyncResponse:
+    try:
+        state = store.sync(
+            [chunk.model_dump() for chunk in payload.chunks],
+            version_hash=payload.version_hash,
+        )
+        return RagSyncResponse(**state)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"code": "INVALID_RAG_CHUNKS", "message": str(exc)},
+        ) from exc
+
+
+@app.post("/rag/search", response_model=RagSearchResponse, tags=["rag"])
+def rag_search(
+    payload: RagSearchRequest,
+    store: FaissRagStore = Depends(_rag_store),
+) -> RagSearchResponse:
+    try:
+        result = store.search(
+            payload.query_embedding,
+            top_k=payload.top_k,
+            source_types=payload.source_types,
+        )
+        return RagSearchResponse(**result)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"code": "INVALID_RAG_QUERY", "message": str(exc)},
         ) from exc
