@@ -9,20 +9,13 @@ import joblib
 import pandas as pd
 
 from app.schemas import (
-    DeliveryEtaRequest,
-    DeliveryEtaResponse,
     WaterImagePrediction,
     WaterQualityRequest,
     WaterQualityResponse,
     WaterTabularPrediction,
 )
 from src import config
-from src.depot_models import (
-    DELIVERY_CAT_COLS,
-    DELIVERY_NUM_COLS,
-    WATER_TABULAR_COLS,
-    train_depot_models,
-)
+from src.depot_models import WATER_TABULAR_COLS, train_depot_models
 from src.features import extract_from_bytes, has_mobilenet_backbone
 
 logger = logging.getLogger("depot-ml")
@@ -31,23 +24,19 @@ logger = logging.getLogger("depot-ml")
 class DepotMlService:
     def __init__(self) -> None:
         self._lock = threading.Lock()
-        self.delivery_artifact: dict[str, Any] | None = None
         self.water_tabular_artifact: dict[str, Any] | None = None
         self.water_image_artifact: dict[str, Any] | None = None
         self._ensure_loaded()
 
     def _ensure_loaded(self) -> None:
         missing = (
-            not config.DELIVERY_MODEL_PATH.exists()
-            or not config.WATER_TABULAR_MODEL_PATH.exists()
+            not config.WATER_TABULAR_MODEL_PATH.exists()
             or not config.WATER_IMAGE_MODEL_PATH.exists()
         )
         if missing:
             logger.info("Artefak depot ML belum lengkap. Melatih model depot...")
             train_depot_models()
 
-        if config.DELIVERY_MODEL_PATH.exists():
-            self.delivery_artifact = joblib.load(config.DELIVERY_MODEL_PATH)
         if config.WATER_TABULAR_MODEL_PATH.exists():
             self.water_tabular_artifact = joblib.load(config.WATER_TABULAR_MODEL_PATH)
         if config.WATER_IMAGE_MODEL_PATH.exists():
@@ -59,22 +48,12 @@ class DepotMlService:
 
     def status(self) -> dict[str, bool]:
         return {
-            "delivery_eta": self.delivery_artifact is not None,
             "water_tabular": self.water_tabular_artifact is not None,
             "water_image": self.water_image_artifact is not None,
         }
 
     def model_info(self) -> dict[str, Any]:
         return {
-            "delivery_eta": (
-                {
-                    "selected_model": self.delivery_artifact["selected_model"],
-                    "metrics": self.delivery_artifact["metrics"],
-                    "rows": self.delivery_artifact["rows"],
-                }
-                if self.delivery_artifact
-                else None
-            ),
             "water_tabular": (
                 {
                     "selected_model": self.water_tabular_artifact["selected_model"],
@@ -108,36 +87,6 @@ class DepotMlService:
                 else None
             ),
         }
-
-    def predict_delivery_eta(self, req: DeliveryEtaRequest) -> DeliveryEtaResponse:
-        if not self.delivery_artifact:
-            raise RuntimeError("Model delivery ETA belum tersedia.")
-
-        row = pd.DataFrame(
-            [
-                {
-                    "Distance_km": req.distance_km,
-                    "Preparation_Time_min": req.preparation_time_min,
-                    "Courier_Experience_yrs": req.courier_experience_yrs,
-                    "Weather": req.weather,
-                    "Traffic_Level": req.traffic_level,
-                    "Time_of_Day": req.time_of_day,
-                    "Vehicle_Type": req.vehicle_type,
-                }
-            ],
-            columns=DELIVERY_NUM_COLS + DELIVERY_CAT_COLS,
-        )
-
-        pred = float(self.delivery_artifact["pipeline"].predict(row)[0])
-        mae = float(self.delivery_artifact["metrics"]["mae"])
-        estimated = max(5, round(pred))
-        return DeliveryEtaResponse(
-            estimated_minutes=estimated,
-            min_minutes=max(5, round(pred - mae)),
-            max_minutes=max(estimated + 2, round(pred + mae)),
-            selected_model=self.delivery_artifact["selected_model"],
-            mae_minutes=round(mae, 1),
-        )
 
     def predict_water_quality(self, req: WaterQualityRequest) -> WaterQualityResponse:
         tabular_pred: WaterTabularPrediction | None = None

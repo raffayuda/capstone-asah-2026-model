@@ -5,11 +5,10 @@ Menjalankan:
 
 Endpoint:
     GET  /                       ringkasan layanan & tautan dokumentasi (/docs)
-    GET  /health                 status layanan & kesiapan keempat model
+    GET  /health                 status layanan & kesiapan model AI/ML
     GET  /model-info             versi model NLP, label, dan metrik evaluasi
     POST /classify               klasifikasi intent pesan pelanggan (NLP)
-    GET  /depot-model-info       ringkasan model ETA, kualitas air tabular & visual
-    POST /predict-delivery-eta   prediksi estimasi waktu pengantaran (Ridge)
+    GET  /depot-model-info       ringkasan model kualitas air tabular & visual
     POST /predict-water-quality  evaluasi potabilitas air tabular & foto (MobileNetV3)
     GET  /rag/status             status indeks vector database FAISS
     POST /rag/sync               sinkronisasi chunk pengetahuan depot ke FAISS
@@ -33,8 +32,6 @@ from app.rag_store import FaissRagStore, get_rag_store
 from app.schemas import (
     ClassifyRequest,
     ClassifyResponse,
-    DeliveryEtaRequest,
-    DeliveryEtaResponse,
     ErrorDetail,
     HealthResponse,
     ModelInfoResponse,
@@ -54,9 +51,9 @@ app = FastAPI(
     description=(
         "REST API terpadu untuk layanan ML, NLP & RAG Depot Air Minum Tirta Mandiri: "
         "(1) Klasifikasi intent pesan pelanggan (TF-IDF + Logistic Regression) sebelum LangGraph/OpenRouter, "
-        "(2) Prediksi Delivery ETA (Ridge), (3) Potabilitas air tabular (ExtraTrees), "
-        "(4) Inspeksi visual sampel air (MobileNetV3-Small ONNX + Logistic Regression cross-dataset), "
-        "dan (5) Pencarian vektor semantik berbasis FAISS untuk sistem RAG."
+        "(2) Potabilitas air tabular (ExtraTrees), "
+        "(3) Inspeksi visual sampel air (MobileNetV3-Small ONNX + Logistic Regression cross-dataset), "
+        "dan (4) Pencarian vektor semantik berbasis FAISS untuk sistem RAG."
     ),
     version="0.1.0",
 )
@@ -79,7 +76,7 @@ def root(service: ModelService = Depends(_service)) -> dict:
     try:
         depot_statuses = _depot_ml().status()
     except Exception:
-        depot_statuses = {"delivery_eta": False, "water_tabular": False, "water_image": False}
+        depot_statuses = {"water_tabular": False, "water_image": False}
 
     return {
         "service": "Tirta Mandiri AI & Machine Learning API",
@@ -94,7 +91,6 @@ def root(service: ModelService = Depends(_service)) -> dict:
             "GET /model-info",
             "POST /classify",
             "GET /depot-model-info",
-            "POST /predict-delivery-eta",
             "POST /predict-water-quality",
             "GET /rag/status",
             "POST /rag/sync",
@@ -109,7 +105,7 @@ def health(service: ModelService = Depends(_service)) -> HealthResponse:
     try:
         depot_statuses = _depot_ml().status()
     except Exception:
-        depot_statuses = {"delivery_eta": False, "water_tabular": False, "water_image": False}
+        depot_statuses = {"water_tabular": False, "water_image": False}
 
     return HealthResponse(
         status="ok" if service.is_loaded else "degraded",
@@ -165,20 +161,6 @@ def classify(payload: ClassifyRequest, service: ModelService = Depends(_service)
 @app.get("/depot-model-info", tags=["depot-ml"])
 def depot_model_info(depot_ml: DepotMlService = Depends(_depot_ml)) -> dict:
     return depot_ml.model_info()
-
-
-@app.post("/predict-delivery-eta", response_model=DeliveryEtaResponse, tags=["depot-ml"])
-def predict_delivery_eta(
-    payload: DeliveryEtaRequest,
-    depot_ml: DepotMlService = Depends(_depot_ml),
-) -> DeliveryEtaResponse:
-    try:
-        return depot_ml.predict_delivery_eta(payload)
-    except Exception as exc:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(exc),
-        ) from exc
 
 
 @app.post("/predict-water-quality", response_model=WaterQualityResponse, tags=["depot-ml"])

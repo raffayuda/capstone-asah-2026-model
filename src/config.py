@@ -21,13 +21,11 @@ REPORTS_DIR = PROJECT_ROOT / "reports"
 
 TRAIN_DATASET_PATH = RAW_DATA_DIR / "dataset.csv"
 HOLDOUT_DATASET_PATH = RAW_DATA_DIR / "dataset_holdout.csv"
-DELIVERY_DATASET_PATH = RAW_DATA_DIR / "delivery" / "Food_Delivery_Times.csv"
 WATER_TABULAR_DATASET_PATH = RAW_DATA_DIR / "water-tabular" / "water_potability.csv"
 WATER_IMAGES_DIR = RAW_DATA_DIR / "water-images"
 
 MODEL_PATH = MODELS_DIR / "classifier.joblib"
 METADATA_PATH = MODELS_DIR / "model_metadata.json"
-DELIVERY_MODEL_PATH = MODELS_DIR / "delivery_eta.joblib"
 WATER_TABULAR_MODEL_PATH = MODELS_DIR / "water_tabular.joblib"
 WATER_IMAGE_MODEL_PATH = MODELS_DIR / "water_image.joblib"
 MOBILENET_ONNX_PATH = MODELS_DIR / "mobilenet_v3_small.onnx"

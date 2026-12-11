@@ -20,50 +20,19 @@ def test_depot_model_info_loaded() -> None:
     res = client.get("/health")
     assert res.status_code == 200
     depot_models = res.json()["depot_models_loaded"]
-    assert depot_models["delivery_eta"] is True
+    assert "delivery_eta" not in depot_models
     assert depot_models["water_tabular"] is True
     assert depot_models["water_image"] is True
 
     info = client.get("/depot-model-info")
     assert info.status_code == 200
     payload = info.json()
-    assert payload["delivery_eta"]["selected_model"] is not None
+    assert "delivery_eta" not in payload
     assert payload["water_image"]["backbone"] == "mobilenet_v3_small+color"
     assert payload["water_image"]["feature_dim"] == 596
     assert payload["water_image"]["selection_criterion"] == "cross_dataset_mean_macro_f1"
     assert payload["water_image"]["cross_dataset_metrics"] is not None
     assert payload["water_image"]["similarity_audit"] is not None
-
-
-def test_predict_delivery_eta() -> None:
-    short = client.post(
-        "/predict-delivery-eta",
-        json={
-            "distance_km": 1.5,
-            "weather": "Clear",
-            "traffic_level": "Low",
-            "time_of_day": "Morning",
-            "vehicle_type": "Scooter",
-            "preparation_time_min": 6,
-            "courier_experience_yrs": 4,
-        },
-    )
-    assert short.status_code == 200
-
-    far = client.post(
-        "/predict-delivery-eta",
-        json={
-            "distance_km": 15.0,
-            "weather": "Rainy",
-            "traffic_level": "High",
-            "time_of_day": "Evening",
-            "vehicle_type": "Bike",
-            "preparation_time_min": 15,
-            "courier_experience_yrs": 1,
-        },
-    )
-    assert far.status_code == 200
-    assert far.json()["estimated_minutes"] > short.json()["estimated_minutes"]
 
 
 def test_predict_water_quality_tabular_and_image() -> None:

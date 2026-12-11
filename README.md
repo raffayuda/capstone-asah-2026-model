@@ -1,12 +1,11 @@
 # Tirta Mandiri AI & Machine Learning Service
 
 Layanan **FastAPI Machine Learning & NLP** untuk ekosistem **Depot Air Minum Tirta Mandiri**.
-Layanan ini menyediakan **4 model terlatih** dalam satu API servis (berjalan di Render) yang terhubung ke backend Node.js (**LangGraph + OpenRouter**) serta dashboard evaluasi **Streamlit Cloud**:
+Layanan ini menyediakan **3 model terlatih** dalam satu API servis (berjalan di Render) yang terhubung ke backend Node.js (**LangGraph + OpenRouter**) serta dashboard evaluasi **Streamlit Cloud**:
 
 1. **Klasifikasi Intent Pesan Pelanggan (NLP)** — tahap pra-generatif sebelum orkestrasi **LangGraph (`StateGraph`) + OpenRouter**, untuk mengenali maksud pesan pelanggan, mengeluarkan *confidence score*, dan menentukan `next_action`.
-2. **Prediksi Estimasi Waktu Pengantaran (`Delivery ETA`)** — model regresi **Ridge** berbasis jarak, cuaca, kepadatan lalu lintas, waktu pengantaran, jenis kendaraan, waktu persiapan, dan pengalaman kurir.
-3. **Prediksi Potabilitas Air Tabular (`Water Tabular`)** — model klasifikasi **ExtraTrees** untuk menilai kelayakan air minum dari 9 parameter kimia-fisika (pH, TDS/`Solids`, kekerasan, kloramin, sulfat, konduktivitas, karbon organik, trihalometana, turbiditas).
-4. **Inspeksi Visual Sampel Air & Filter (`Water Vision`)** — model klasifikasi **Logistic Regression** (dipilih berdasarkan **Cross-Dataset Mean Macro-F1** anti-overfit `Kaggle ↔ Roboflow`) di atas embedding **MobileNetV3-Small ONNX (`576` dimensi)** + **statistik warna & tepi (`20` dimensi)** = **596 fitur** untuk mendeteksi gambar air/katrid bersih (`CLEAN`), keruh/kotor (`DIRTY`), atau belum yakin (`UNCERTAIN`).
+2. **Prediksi Potabilitas Air Tabular (`Water Tabular`)** — model klasifikasi **ExtraTrees** untuk menilai kelayakan air minum dari 9 parameter kimia-fisika (pH, TDS/`Solids`, kekerasan, kloramin, sulfat, konduktivitas, karbon organik, trihalometana, turbiditas).
+3. **Inspeksi Visual Sampel Air & Filter (`Water Vision`)** — model klasifikasi **Logistic Regression** (dipilih berdasarkan **Cross-Dataset Mean Macro-F1** anti-overfit `Kaggle ↔ Roboflow`) di atas embedding **MobileNetV3-Small ONNX (`576` dimensi)** + **statistik warna & tepi (`20` dimensi)** = **596 fitur** untuk mendeteksi gambar air/katrid bersih (`CLEAN`), keruh/kotor (`DIRTY`), atau belum yakin (`UNCERTAIN`).
 
 ---
 
@@ -18,10 +17,9 @@ Pelanggan (Web / WhatsApp / Telegram)
    ▼
 Backend Express.js + LangGraph StateGraph (Vercel)
    ├──► POST /classify               ──► Intent label, confidence, next_action
-   ├──► POST /predict-delivery-eta   ──► Estimasi menit antar (ETA) + rentang min/max
    ├──► POST /predict-water-quality  ──► Skor risiko AMAN/WASPADA/PERLU_TINDAKAN + CLEAN/DIRTY/UNCERTAIN
    ├──► POST /rag/sync & /rag/search  ──► Indeks & pencarian vektor FAISS IndexFlatIP untuk sistem RAG
-   └──► OpenRouter LLM & Embeddings + 5 Tools (harga, kualitas air, ETA, status pesanan, buat draf order)
+   └──► OpenRouter LLM & Embeddings + 4 Tools (harga, kualitas air, status pesanan, buat draf order)
 ```
 
 > Catatan kontrak: Parameter `NEXT_ACTION_CONTINUE` di `.env` default-nya bernilai `"continue_to_gemini"` demi kompatibilitas kontrak awal API (`PROMPT-MODEL`), dan dapat diubah (mis. `"continue_to_openrouter"`) tanpa mengubah kode. Di aplikasi utama, tahap generatif sudah menggunakan **OpenRouter** melalui **LangGraph**.
@@ -34,7 +32,7 @@ Backend Express.js + LangGraph StateGraph (Vercel)
 |---|---|---|
 | API & Serving | FastAPI, Uvicorn, Pydantic v2 | Endpoint REST + dokumentasi interaktif OpenAPI `/docs` |
 | NLP Classifier | scikit-learn (`TfidfVectorizer` + `LogisticRegression`) | Klasifikasi 6 kategori maksud pesan pelanggan |
-| Regresi & Tabular ML | scikit-learn (`Ridge`, `ExtraTreesClassifier`, `SimpleImputer`, `StandardScaler`, `OneHotEncoder`) | Prediksi Delivery ETA & potabilitas air tabular |
+| Tabular ML | scikit-learn (`ExtraTreesClassifier`, `SimpleImputer`, `StandardScaler`) | Klasifikasi potabilitas air tabular |
 | Computer Vision Feature Extractor | **ONNX Runtime** (`mobilenet_v3_small.onnx`), **Pillow**, NumPy | Ekstraksi fitur embedding MobileNetV3-Small (576-d) + statistik warna/HSV/tepi (20-d) pada CPU hemat RAM |
 | Klasifikasi Visual & Serialisasi | `LogisticRegression`, `SVC`, `RandomForestClassifier`, `joblib` | Klasifikasi gambar air/katrid bersih vs kotor & seleksi cross-dataset |
 | Evaluasi & Visualisasi | Matplotlib, Pandas, scikit-learn metrics | Laporan klasifikasi, *confusion matrix*, *threshold analysis* |
@@ -50,9 +48,8 @@ Semua dataset mentah terdokumentasi sumber dan lisensinya sesuai prinsip reprodu
 | Tugas Model | Lokasi Dataset | Sumber Asli / Lisensi | Jumlah Data & Split |
 |---|---|---|---|
 | **1. Intent NLP Pesan** | `data/raw/dataset.csv`, `data/raw/dataset_holdout.csv` | Dataset internal berlabel sintetis Bahasa Indonesia milik tim (**Tirta Mandiri**) — disusun menyerupai gaya bahasa WhatsApp/chat pelanggan Indonesia | `655` baris utama (80:20 stratified -> `524` train / `131` test) + `50` baris *holdout* terpisah |
-| **2. Delivery ETA** | `data/raw/delivery/Food_Delivery_Times.csv` | Kaggle: [`denkuznetz/food-delivery-time-prediction`](https://www.kaggle.com/datasets/denkuznetz/food-delivery-time-prediction) (Lisensi: **Apache 2.0**) | `1.000` baris (`800` train / `200` test, seed `42`) |
-| **3. Water Tabular** | `data/raw/water-tabular/water_potability.csv` | Kaggle: [`adityakadiwal/water-potability`](https://www.kaggle.com/datasets/adityakadiwal/water-potability) (Data publik Kaggle) | `3.276` baris (`2.620` train / `656` test, 80:20 stratified, seed `42`) |
-| **4. Water Image Vision** | `data/raw/water-images/` (`train/` & `test/`) | Gabungan Kaggle [`elvinagammed/clean-dirty-water-dataset`](https://www.kaggle.com/datasets/elvinagammed/clean-dirty-water-dataset) + Roboflow [`image-clasifikasi/dataset-air-bersih`](https://universe.roboflow.com/image-clasifikasi/dataset-air-bersih) & [`dataset-air-kotor`](https://universe.roboflow.com/image-clasifikasi/dataset-air-kotor) (`CC BY 4.0`, deduplikasi bersih) | `187` foto train asli (`101` Clean, `86` Dirty) -> `1.122` vektor latih via augmentasi 6x + `73` foto test murni (`38` Clean, `35` Dirty) |
+| **2. Water Tabular** | `data/raw/water-tabular/water_potability.csv` | Kaggle: [`adityakadiwal/water-potability`](https://www.kaggle.com/datasets/adityakadiwal/water-potability) (Data publik Kaggle) | `3.276` baris (`2.620` train / `656` test, 80:20 stratified, seed `42`) |
+| **3. Water Image Vision** | `data/raw/water-images/` (`train/` & `test/`) | Gabungan Kaggle [`elvinagammed/clean-dirty-water-dataset`](https://www.kaggle.com/datasets/elvinagammed/clean-dirty-water-dataset) + Roboflow [`image-clasifikasi/dataset-air-bersih`](https://universe.roboflow.com/image-clasifikasi/dataset-air-bersih) & [`dataset-air-kotor`](https://universe.roboflow.com/image-clasifikasi/dataset-air-kotor) (`CC BY 4.0`, deduplikasi bersih) | `187` foto train asli (`101` Clean, `86` Dirty) -> `1.122` vektor latih via augmentasi 6x + `73` foto test murni (`38` Clean, `35` Dirty) |
 
 Backbone visual `models/mobilenet_v3_small.onnx` diturunkan dari arsitektur **MobileNetV3-Small** pretrained ImageNet-1K (dikonversi ke format ONNX agar ringan dan stabil di server CPU 512 MB tanpa PyTorch saat runtime).
 
@@ -64,15 +61,11 @@ Backbone visual `models/mobilenet_v3_small.onnx` diturunkan dari arsitektur **Mo
 - Distribusi 6 kelas relatif seimbang (`harga_produk`: `104`, `pemesanan`: `112`, `jam_operasional`: `110`, `keluhan`: `115`, `informasi_umum`: `101`, `lainnya`: `113`; total `655`), tetap diterapkan `class_weight="balanced"` dan pembagian *stratified* `80:20` dengan `random_state=42`.
 - Normalisasi teks (lowercase, singkatan chat Indonesia, pembersihan tanda baca) & fit `TfidfVectorizer` dilakukan **setelah** split train/test hanya pada split latih untuk mencegah kebocoran kosakata.
 
-### 2. Delivery ETA (`src/depot_models.py`)
-- Ditemukan nilai kosong pada `Weather` (`30`), `Traffic_Level` (`30`), `Time_of_Day` (`30`), dan `Courier_Experience_yrs` (`30`) dari `1.000` baris.
-- Ditangani menggunakan `ColumnTransformer` + `SimpleImputer(strategy="median")` + `StandardScaler()` untuk fitur numerik (`Distance_km`, `Preparation_Time_min`, `Courier_Experience_yrs`) dan `SimpleImputer(strategy="most_frequent")` + `OneHotEncoder(handle_unknown="ignore")` untuk fitur kategorikal — di-fit **hanya** pada data latih (`800` baris).
-
-### 3. Water Potability Tabular (`src/depot_models.py`)
+### 2. Water Potability Tabular (`src/depot_models.py`)
 - Ditemukan **ketidakseimbangan kelas** (`0 / Tidak Layak`: `1.998` baris atau `61,0%`, `1 / Layak`: `1.278` baris atau `39,0%`) serta missing value besar pada `Sulfate` (`781`), `ph` (`491`), dan `Trihalomethanes` (`162`).
 - Pembagian menggunakan `train_test_split(..., test_size=0.2, stratify=y, random_state=42)` dan imputasi median di dalam `Pipeline` (`SimpleImputer(strategy="median")` + `StandardScaler()`) sehingga median tidak bocor dari set uji. Evaluasi diprioritaskan pada **ROC AUC** dan **Macro-F1** selain akurasi.
 
-### 4. Water Image Vision (`src/depot_models.py`, `src/features.py`)
+### 3. Water Image Vision (`src/depot_models.py`, `src/features.py`)
 - Penggabungan `water-images` awal (`47` train + `14` test) dengan pasangan `dataset-air-bersih` & `dataset-air-kotor` dari Roboflow menghasilkan **`187` foto latih unik** (`101` `Clean-samples`, `86` `Dirty-samples`) serta **`73` foto uji murni** (`38` Clean, `35` Dirty) setelah deduplikasi versi augmentasi Roboflow (memilih salinan bebas *salt-and-pepper noise* serta memisahkan 1 foto `Bersih Keruh`).
 - **Strategi augmentasi bebas kebocoran data:** Augmentasi deterministik **6x** (`Original`, `Mirror Horizontal`, `Flip Vertikal`, `Center Zoom 85%`, `Brightness 0.92x`, `Brightness 1.08x`) diterapkan **hanya pada split `train`** sehingga menghasilkan **`1.122` vektor latih**, sedangkan **`73` gambar split `test` tetap 100% murni**.
 - Seluruh kandidat model juga memakai `class_weight="balanced"`, dan inferensi menerapkan zona ambang `0.65`: skor `>= 0.65` diklasifikasikan `CLEAN` atau `DIRTY`, sedangkan nilai tengah (`< 0.65`) dikembalikan sebagai **`UNCERTAIN`** agar gambar yang buram/di luar domain tidak langsung diklaim kotor.
@@ -97,17 +90,7 @@ Semua metrik berikut berasal dari laporan evaluasi resmi (`reports/metrics.json`
 - **Alasan pemilihan:** `tfidf_word12_logreg` mencapai Macro F1 tertinggi (`0.9619`), menghasilkan probabilitas langsung melalui `predict_proba`, dan sangat cepat/ringan saat runtime.
 - **Confidence Threshold (`0.60` vs `0.70`):** Pada ambang `0.60`, cakupan pesan terproses adalah **`80,9%`** dengan akurasi lolos **`99,1%`**, sedangkan **`19,1%`** (`25` pesan) diarahkan meminta klarifikasi.
 
-### B. Delivery ETA Regression (`200` baris Test Split)
-
-| Kandidat Model | MAE (menit) | RMSE (menit) | $R^2$ | Status |
-|---|---:|---:|---:|---|
-| **`ridge`** (`alpha=1.0`) | **6.068** | **8.954** | **0.8211** | **Terpilih** |
-| `gradient_boosting` | 6.514 | 9.294 | 0.8073 | Kandidat |
-| `random_forest` | 6.650 | 9.510 | 0.7982 | Kandidat |
-
-- **Alasan pemilihan:** **Ridge Regression** mencatat kesalahan absolut rata-rata terendah (**MAE `6.068` menit**, **$R^2$ `0.8211`**) sekaligus stabil terhadap variasi jarak/fitur linier dan berukuran sangat kecil untuk inferensi cepat.
-
-### C. Water Potability Tabular (`656` baris Test Split)
+### B. Water Potability Tabular (`656` baris Test Split)
 
 | Kandidat Model | Accuracy | Macro F1 | ROC AUC | Status |
 |---|---:|---:|---:|---|
@@ -118,7 +101,7 @@ Semua metrik berikut berasal dari laporan evaluasi resmi (`reports/metrics.json`
 
 - **Alasan pemilihan:** Pemeringkatan skor probabilitas layak/tidak layak lebih penting daripada klasifikasi biner kaku karena sistem menggabungkan prediksi ML dengan aturan ambang batas Permenkes (`pH 6.5–8.5`, `TDS < 300 ppm`). **ExtraTrees** memiliki **ROC AUC tertinggi (`0.6733`)** untuk diskriminasi risiko.
 
-### D. Water Visual Cleanliness (`73` foto Test Split murni)
+### C. Water Visual Cleanliness (`73` foto Test Split murni)
 
 Kombinasi fitur: **MobileNetV3-Small ONNX (`576-d`) + statistik warna/HSV/tepi (`20-d`) = `596` dimensi**.
 
@@ -139,13 +122,13 @@ services/message-classifier/
 ├── app/
 │   ├── main.py                 # REST API FastAPI (6 endpoint utama)
 │   ├── model_service.py        # Loader & inferensi NLP Intent Classifier
-│   ├── depot_ml_service.py     # Loader & inferensi Delivery ETA, Water Tabular, & Water Image
+│   ├── depot_ml_service.py     # Loader & inferensi Water Tabular & Water Image
 │   └── schemas.py              # Skema validasi request/response Pydantic
 ├── src/
 │   ├── config.py               # Konfigurasi path, label, ambang, dan seed tetap
 │   ├── preprocessing.py        # Normalisasi teks chat Bahasa Indonesia
 │   ├── train.py                # Pipeline training NLP + memanggil train_depot_models()
-│   ├── depot_models.py         # Pipeline training & komparasi 3 model Depot ML
+│   ├── depot_models.py         # Pipeline training & komparasi model Depot ML
 │   ├── features.py             # Ekstraktor MobileNetV3 ONNX (576-d) + statistik warna (20-d) & augmentasi 6x
 │   └── evaluate.py             # Evaluasi model & generasi confusion matrix
 ├── notebooks/
@@ -153,7 +136,6 @@ services/message-classifier/
 │   └── 02_eksplorasi_dan_training_depot_ml.ipynb
 ├── data/raw/
 │   ├── dataset.csv & dataset_holdout.csv
-│   ├── delivery/Food_Delivery_Times.csv
 │   ├── water-tabular/water_potability.csv
 │   └── water-images/{train,test}/{Clean-samples,Dirty-samples}/
 ├── models/

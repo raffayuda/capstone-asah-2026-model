@@ -1,7 +1,6 @@
 """Training pipeline untuk model operasional depot:
-1. Delivery ETA Regression (Food_Delivery_Times.csv)
-2. Water Potability Tabular Classification (water_potability.csv)
-3. Water Visual Cleanliness Classification (water-images)
+1. Water Potability Tabular Classification (water_potability.csv)
+2. Water Visual Cleanliness Classification (water-images)
 """
 
 from __future__ import annotations
@@ -14,27 +13,21 @@ import joblib
 import numpy as np
 import pandas as pd
 from PIL import Image
-from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import (
     ExtraTreesClassifier,
     GradientBoostingClassifier,
-    GradientBoostingRegressor,
     RandomForestClassifier,
-    RandomForestRegressor,
 )
 from sklearn.impute import SimpleImputer
-from sklearn.linear_model import LogisticRegression, Ridge
+from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
     accuracy_score,
     f1_score,
-    mean_absolute_error,
-    mean_squared_error,
-    r2_score,
     roc_auc_score,
 )
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
 
 from src import config
@@ -44,8 +37,6 @@ from src.features import (
     has_mobilenet_backbone,
 )
 
-DELIVERY_NUM_COLS = ["Distance_km", "Preparation_Time_min", "Courier_Experience_yrs"]
-DELIVERY_CAT_COLS = ["Weather", "Traffic_Level", "Time_of_Day", "Vehicle_Type"]
 WATER_TABULAR_COLS = [
     "ph",
     "Hardness",
@@ -59,84 +50,6 @@ WATER_TABULAR_COLS = [
 ]
 
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
-
-
-def train_delivery_model() -> dict:
-    df = pd.read_csv(config.DELIVERY_DATASET_PATH)
-    feature_cols = DELIVERY_NUM_COLS + DELIVERY_CAT_COLS
-    X = df[feature_cols]
-    y = df["Delivery_Time_min"].astype(float)
-
-    X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=0.2, random_state=config.RANDOM_SEED
-    )
-
-    preprocessor = ColumnTransformer(
-        transformers=[
-            (
-                "num",
-                Pipeline([("imputer", SimpleImputer(strategy="median")), ("scaler", StandardScaler())]),
-                DELIVERY_NUM_COLS,
-            ),
-            (
-                "cat",
-                Pipeline(
-                    [
-                        ("imputer", SimpleImputer(strategy="most_frequent")),
-                        ("ohe", OneHotEncoder(handle_unknown="ignore")),
-                    ]
-                ),
-                DELIVERY_CAT_COLS,
-            ),
-        ]
-    )
-
-    candidates = {
-        "ridge": Ridge(alpha=1.0),
-        "random_forest": RandomForestRegressor(
-            n_estimators=200, max_depth=10, min_samples_leaf=3, random_state=config.RANDOM_SEED
-        ),
-        "gradient_boosting": GradientBoostingRegressor(
-            n_estimators=180, learning_rate=0.05, max_depth=3, random_state=config.RANDOM_SEED
-        ),
-    }
-
-    best_name = None
-    best_metrics = None
-    comparison = {}
-
-    for name, estimator in candidates.items():
-        pipe = Pipeline([("prep", preprocessor), ("model", estimator)])
-        pipe.fit(X_train, y_train)
-        preds = pipe.predict(X_test)
-        mae = float(mean_absolute_error(y_test, preds))
-        rmse = float(np.sqrt(mean_squared_error(y_test, preds)))
-        r2 = float(r2_score(y_test, preds))
-        comparison[name] = {"mae": round(mae, 3), "rmse": round(rmse, 3), "r2": round(r2, 4)}
-        if best_metrics is None or mae < best_metrics["mae"]:
-            best_name = name
-            best_metrics = comparison[name]
-
-    final_pipeline = Pipeline([("prep", preprocessor), ("model", candidates[best_name])])
-    final_pipeline.fit(X, y)
-
-    artifact = {
-        "pipeline": final_pipeline,
-        "selected_model": best_name,
-        "feature_cols": feature_cols,
-        "metrics": best_metrics,
-        "comparison": comparison,
-        "rows": len(df),
-    }
-    joblib.dump(artifact, config.DELIVERY_MODEL_PATH)
-    return {
-        "selected_model": best_name,
-        "rows": len(df),
-        "train_rows": len(X_train),
-        "test_rows": len(X_test),
-        "test_metrics": best_metrics,
-        "comparison": comparison,
-    }
 
 
 def train_water_tabular_model() -> dict:
@@ -522,9 +435,6 @@ def train_depot_models() -> dict:
     config.ensure_dirs()
     report = {"trained_at": datetime.now(timezone.utc).isoformat()}
 
-    if config.DELIVERY_DATASET_PATH.exists():
-        report["delivery_eta"] = train_delivery_model()
-        print(f"[ok] Delivery ETA model disimpan di {config.DELIVERY_MODEL_PATH}")
     if config.WATER_TABULAR_DATASET_PATH.exists():
         report["water_tabular"] = train_water_tabular_model()
         print(f"[ok] Water tabular model disimpan di {config.WATER_TABULAR_MODEL_PATH}")

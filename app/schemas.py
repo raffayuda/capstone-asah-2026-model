@@ -70,24 +70,6 @@ class ErrorDetail(BaseModel):
     message: str
 
 
-class DeliveryEtaRequest(BaseModel):
-    distance_km: float = Field(..., ge=0.1, le=50.0)
-    weather: Literal["Clear", "Rainy", "Foggy", "Windy", "Snowy"] = "Clear"
-    traffic_level: Literal["Low", "Medium", "High"] = "Low"
-    time_of_day: Literal["Morning", "Afternoon", "Evening", "Night"] = "Morning"
-    vehicle_type: Literal["Bike", "Scooter", "Car"] = "Scooter"
-    preparation_time_min: float = Field(10.0, ge=1.0, le=120.0)
-    courier_experience_yrs: float = Field(3.0, ge=0.0, le=30.0)
-
-
-class DeliveryEtaResponse(BaseModel):
-    estimated_minutes: int
-    min_minutes: int
-    max_minutes: int
-    selected_model: str
-    mae_minutes: float
-
-
 class WaterQualityRequest(BaseModel):
     ph: Optional[float] = Field(None, ge=0.0, le=14.0)
     tds_ppm: Optional[float] = Field(None, ge=0.0, le=100000.0)
