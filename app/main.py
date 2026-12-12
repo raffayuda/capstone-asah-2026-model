@@ -50,8 +50,8 @@ app = FastAPI(
     title="Tirta Mandiri AI & Machine Learning API",
     description=(
         "REST API terpadu untuk layanan ML, NLP & RAG Depot Air Minum Tirta Mandiri: "
-        "(1) Klasifikasi intent pesan pelanggan (TF-IDF + Logistic Regression) sebelum LangGraph/OpenRouter, "
-        "(2) Potabilitas air tabular (ExtraTrees), "
+        "(1) Klasifikasi intent pesan pelanggan (TF-IDF Word+Char + Logistic Regression) sebelum LangGraph/OpenRouter, "
+        "(2) Potabilitas air tabular (Random Forest seimbang kelas), "
         "(3) Inspeksi visual sampel air (MobileNetV3-Small ONNX + Logistic Regression cross-dataset), "
         "dan (4) Pencarian vektor semantik berbasis FAISS untuk sistem RAG."
     ),

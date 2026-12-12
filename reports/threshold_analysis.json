@@ -1,50 +1,50 @@
 {
-  "model": "tfidf_word12_logreg",
+  "model": "tfidf_word_char_logreg",
   "active_threshold": 0.6,
   "suggested_threshold": 0.7,
   "note": "Saran ambang adalah heuristik (akurasi tertinggi pada cakupan >= 0.6). Confidence tetap belum tentu sama dengan peluang benar yang terkalibrasi.",
   "rows": [
     {
       "threshold": 0.4,
-      "coverage": 0.916030534351145,
-      "accuracy_covered": 0.975,
-      "accuracy_clarified": 0.8181818181818182,
-      "clarified_count": 11
+      "coverage": 0.9694656488549618,
+      "accuracy_covered": 0.9763779527559056,
+      "accuracy_clarified": 0.75,
+      "clarified_count": 4
     },
     {
       "threshold": 0.5,
-      "coverage": 0.8702290076335878,
-      "accuracy_covered": 0.9824561403508771,
-      "accuracy_clarified": 0.8235294117647058,
-      "clarified_count": 17
+      "coverage": 0.9236641221374046,
+      "accuracy_covered": 0.9752066115702479,
+      "accuracy_clarified": 0.9,
+      "clarified_count": 10
     },
     {
       "threshold": 0.6,
-      "coverage": 0.8091603053435115,
-      "accuracy_covered": 0.9905660377358491,
-      "accuracy_clarified": 0.84,
-      "clarified_count": 25
+      "coverage": 0.8778625954198473,
+      "accuracy_covered": 0.991304347826087,
+      "accuracy_clarified": 0.8125,
+      "clarified_count": 16
     },
     {
       "threshold": 0.7,
-      "coverage": 0.7022900763358778,
+      "coverage": 0.816793893129771,
       "accuracy_covered": 1.0,
-      "accuracy_clarified": 0.8717948717948718,
-      "clarified_count": 39
+      "accuracy_clarified": 0.8333333333333334,
+      "clarified_count": 24
     },
     {
       "threshold": 0.8,
-      "coverage": 0.5648854961832062,
+      "coverage": 0.7022900763358778,
       "accuracy_covered": 1.0,
-      "accuracy_clarified": 0.9122807017543859,
-      "clarified_count": 57
+      "accuracy_clarified": 0.8974358974358975,
+      "clarified_count": 39
     },
     {
       "threshold": 0.9,
-      "coverage": 0.3893129770992366,
+      "coverage": 0.5343511450381679,
       "accuracy_covered": 1.0,
-      "accuracy_clarified": 0.9375,
-      "clarified_count": 80
+      "accuracy_clarified": 0.9344262295081968,
+      "clarified_count": 61
     }
   ]
 }

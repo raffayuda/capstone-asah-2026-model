@@ -1,11 +1,11 @@
 {
   "model_version": "0.1.0",
-  "selected_model": "tfidf_word12_logreg",
+  "selected_model": "tfidf_word_char_logreg",
   "test_metrics": {
-    "accuracy": 0.9618320610687023,
-    "macro_f1": 0.9618789521228547,
-    "weighted_f1": 0.9616872504602908,
-    "brier": 0.8018548235482411,
+    "accuracy": 0.9694656488549618,
+    "macro_f1": 0.9691180093619117,
+    "weighted_f1": 0.9694827628359559,
+    "brier": 0.8474612263361696,
     "per_class": {
       "harga_produk": {
         "precision": 1.0,
@@ -20,15 +20,15 @@
         "support": 22
       },
       "jam_operasional": {
-        "precision": 1.0,
+        "precision": 0.9565217391304348,
         "recall": 1.0,
-        "f1_score": 1.0,
+        "f1_score": 0.9777777777777777,
         "support": 22
       },
       "keluhan": {
-        "precision": 0.9545454545454546,
+        "precision": 1.0,
         "recall": 0.9130434782608695,
-        "f1_score": 0.9333333333333333,
+        "f1_score": 0.9545454545454546,
         "support": 23
       },
       "informasi_umum": {
@@ -38,9 +38,9 @@
         "support": 20
       },
       "lainnya": {
-        "precision": 0.9545454545454546,
-        "recall": 0.9130434782608695,
-        "f1_score": 0.9333333333333333,
+        "precision": 1.0,
+        "recall": 0.9565217391304348,
+        "f1_score": 0.9777777777777777,
         "support": 23
       }
     },
@@ -80,26 +80,26 @@
       [
         0,
         0,
-        0,
+        1,
         0,
         19,
-        1
+        0
       ],
       [
         0,
         0,
         0,
+        0,
         1,
-        1,
-        21
+        22
       ]
     ]
   },
   "holdout_metrics": {
     "rows": 50,
-    "macro_f1": 0.8425940072998896,
-    "accuracy": 0.88,
-    "report": "                 precision    recall  f1-score   support\n\n   harga_produk       1.00      0.70      0.82        10\n      pemesanan       0.91      1.00      0.95        10\njam_operasional       0.75      0.50      0.60         6\n        keluhan       1.00      1.00      1.00        10\n informasi_umum       0.57      1.00      0.73         4\n        lainnya       0.91      1.00      0.95        10\n\n       accuracy                           0.88        50\n      macro avg       0.86      0.87      0.84        50\n   weighted avg       0.90      0.88      0.88        50\n"
+    "macro_f1": 0.8947570947570949,
+    "accuracy": 0.92,
+    "report": "                 precision    recall  f1-score   support\n\n   harga_produk       1.00      0.80      0.89        10\n      pemesanan       0.91      1.00      0.95        10\njam_operasional       1.00      0.67      0.80         6\n        keluhan       1.00      1.00      1.00        10\n informasi_umum       0.57      1.00      0.73         4\n        lainnya       1.00      1.00      1.00        10\n\n       accuracy                           0.92        50\n      macro avg       0.91      0.91      0.89        50\n   weighted avg       0.95      0.92      0.92        50\n"
   },
   "threshold_analysis": {
     "active_threshold": 0.6,
@@ -107,45 +107,45 @@
     "rows": [
       {
         "threshold": 0.4,
-        "coverage": 0.916030534351145,
-        "accuracy_covered": 0.975,
-        "accuracy_clarified": 0.8181818181818182,
-        "clarified_count": 11
+        "coverage": 0.9694656488549618,
+        "accuracy_covered": 0.9763779527559056,
+        "accuracy_clarified": 0.75,
+        "clarified_count": 4
       },
       {
         "threshold": 0.5,
-        "coverage": 0.8702290076335878,
-        "accuracy_covered": 0.9824561403508771,
-        "accuracy_clarified": 0.8235294117647058,
-        "clarified_count": 17
+        "coverage": 0.9236641221374046,
+        "accuracy_covered": 0.9752066115702479,
+        "accuracy_clarified": 0.9,
+        "clarified_count": 10
       },
       {
         "threshold": 0.6,
-        "coverage": 0.8091603053435115,
-        "accuracy_covered": 0.9905660377358491,
-        "accuracy_clarified": 0.84,
-        "clarified_count": 25
+        "coverage": 0.8778625954198473,
+        "accuracy_covered": 0.991304347826087,
+        "accuracy_clarified": 0.8125,
+        "clarified_count": 16
       },
       {
         "threshold": 0.7,
-        "coverage": 0.7022900763358778,
+        "coverage": 0.816793893129771,
         "accuracy_covered": 1.0,
-        "accuracy_clarified": 0.8717948717948718,
-        "clarified_count": 39
+        "accuracy_clarified": 0.8333333333333334,
+        "clarified_count": 24
       },
       {
         "threshold": 0.8,
-        "coverage": 0.5648854961832062,
+        "coverage": 0.7022900763358778,
         "accuracy_covered": 1.0,
-        "accuracy_clarified": 0.9122807017543859,
-        "clarified_count": 57
+        "accuracy_clarified": 0.8974358974358975,
+        "clarified_count": 39
       },
       {
         "threshold": 0.9,
-        "coverage": 0.3893129770992366,
+        "coverage": 0.5343511450381679,
         "accuracy_covered": 1.0,
-        "accuracy_clarified": 0.9375,
-        "clarified_count": 80
+        "accuracy_clarified": 0.9344262295081968,
+        "clarified_count": 61
       }
     ]
   },

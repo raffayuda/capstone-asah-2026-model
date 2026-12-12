@@ -1,22 +1,22 @@
 Laporan klasifikasi pesan pelanggan
-Model terpilih : tfidf_word12_logreg
+Model terpilih : tfidf_word_char_logreg
 Versi model    : 0.1.0
-Waktu          : 2026-12-07T13:02:03.205546+00:00
+Waktu          : 2026-12-12T03:05:50.652910+00:00
 Data test      : 131 baris (stratified 80:20, seed=42)
-Macro F1       : 0.9619
-Accuracy       : 0.9618
-Brier (kalibrasi, makin kecil makin baik): 0.8019
+Macro F1       : 0.9691
+Accuracy       : 0.9695
+Brier (kalibrasi, makin kecil makin baik): 0.8475
 Ambang aktif   : 0.6 (saran dari data test: 0.7)
 ------------------------------------------------------------
                  precision    recall  f1-score   support
 
    harga_produk       1.00      1.00      1.00        21
       pemesanan       0.96      1.00      0.98        22
-jam_operasional       1.00      1.00      1.00        22
-        keluhan       0.95      0.91      0.93        23
+jam_operasional       0.96      1.00      0.98        22
+        keluhan       1.00      0.91      0.95        23
  informasi_umum       0.90      0.95      0.93        20
-        lainnya       0.95      0.91      0.93        23
+        lainnya       1.00      0.96      0.98        23
 
-       accuracy                           0.96       131
-      macro avg       0.96      0.96      0.96       131
-   weighted avg       0.96      0.96      0.96       131
+       accuracy                           0.97       131
+      macro avg       0.97      0.97      0.97       131
+   weighted avg       0.97      0.97      0.97       131

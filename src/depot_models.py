@@ -13,9 +13,10 @@ import joblib
 import numpy as np
 import pandas as pd
 from PIL import Image
+from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import (
     ExtraTreesClassifier,
-    GradientBoostingClassifier,
+    HistGradientBoostingClassifier,
     RandomForestClassifier,
 )
 from sklearn.impute import SimpleImputer
@@ -25,9 +26,9 @@ from sklearn.metrics import (
     f1_score,
     roc_auc_score,
 )
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import StratifiedKFold, cross_validate, train_test_split
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import StandardScaler
+from sklearn.preprocessing import PowerTransformer, RobustScaler
 from sklearn.svm import SVC
 
 from src import config
@@ -52,61 +53,156 @@ WATER_TABULAR_COLS = [
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
 
 
+def build_water_tabular_features(frame: pd.DataFrame) -> pd.DataFrame:
+    """Bangun fitur kimia air & indikator missingness murni berbasis DataFrame.
+
+    Dipakai bersama saat training dan serving agar pipeline `.joblib` hanya
+    memuat transformer bawaan scikit-learn (aman dibuka lintas repositori).
+    """
+    raw = frame[WATER_TABULAR_COLS].copy()
+    out = raw.copy()
+    for col in ("ph", "Sulfate", "Trihalomethanes"):
+        out[f"{col}_isna"] = raw[col].isna().astype(float)
+    out["na_count"] = raw[["ph", "Sulfate", "Trihalomethanes"]].isna().sum(axis=1).astype(float)
+
+    ph_filled = raw["ph"].fillna(7.0)
+    out["ph_dist_7"] = np.abs(ph_filled - 7.0)
+    out["ph_sq_dev"] = (ph_filled - 7.0) ** 2
+    out["solids_per_cond"] = raw["Solids"] / (raw["Conductivity"].abs() + 1.0)
+    out["log_solids"] = np.log1p(np.maximum(raw["Solids"], 0.0))
+    out["hardness_per_solids"] = raw["Hardness"] / (raw["Solids"].abs() + 1.0)
+    out["chlor_x_thm"] = raw["Chloramines"] * raw["Trihalomethanes"].fillna(66.6)
+    out["sulfate_x_ph"] = raw["Sulfate"].fillna(333.0) * ph_filled
+    return out
+
+
 def train_water_tabular_model() -> dict:
     df = pd.read_csv(config.WATER_TABULAR_DATASET_PATH)
-    X = df[WATER_TABULAR_COLS]
+    X_raw = df[WATER_TABULAR_COLS]
+    X = build_water_tabular_features(X_raw)
     y = df["Potability"].astype(int)
 
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=0.2, stratify=y, random_state=config.RANDOM_SEED
     )
 
-    prep = Pipeline([("imputer", SimpleImputer(strategy="median")), ("scaler", StandardScaler())])
+    def make_candidate(name: str) -> Pipeline:
+        if name == "logistic_regression":
+            return Pipeline(
+                [
+                    ("imputer", SimpleImputer(strategy="median")),
+                    ("power", PowerTransformer()),
+                    (
+                        "model",
+                        LogisticRegression(
+                            max_iter=2000,
+                            C=0.5,
+                            class_weight="balanced",
+                            random_state=config.RANDOM_SEED,
+                        ),
+                    ),
+                ]
+            )
+        if name == "random_forest":
+            return Pipeline(
+                [
+                    ("imputer", SimpleImputer(strategy="median")),
+                    (
+                        "model",
+                        RandomForestClassifier(
+                            n_estimators=260,
+                            max_depth=10,
+                            min_samples_leaf=5,
+                            class_weight="balanced",
+                            random_state=config.RANDOM_SEED,
+                        ),
+                    ),
+                ]
+            )
+        if name == "extra_trees":
+            return Pipeline(
+                [
+                    ("imputer", SimpleImputer(strategy="median")),
+                    (
+                        "model",
+                        ExtraTreesClassifier(
+                            n_estimators=260,
+                            max_depth=10,
+                            min_samples_leaf=5,
+                            class_weight="balanced",
+                            random_state=config.RANDOM_SEED,
+                        ),
+                    ),
+                ]
+            )
+        if name == "hist_gradient_boosting":
+            return Pipeline(
+                [
+                    (
+                        "model",
+                        HistGradientBoostingClassifier(
+                            max_iter=180,
+                            max_depth=4,
+                            learning_rate=0.03,
+                            min_samples_leaf=25,
+                            l2_regularization=4.0,
+                            class_weight="balanced",
+                            random_state=config.RANDOM_SEED,
+                        ),
+                    )
+                ]
+            )
+        raise ValueError(f"Unknown tabular candidate: {name}")
 
-    candidates = {
-        "logistic_regression": LogisticRegression(
-            max_iter=1000, class_weight="balanced", random_state=config.RANDOM_SEED
-        ),
-        "random_forest": RandomForestClassifier(
-            n_estimators=240, max_depth=12, min_samples_leaf=3, random_state=config.RANDOM_SEED
-        ),
-        "extra_trees": ExtraTreesClassifier(
-            n_estimators=240, max_depth=14, min_samples_leaf=3, random_state=config.RANDOM_SEED
-        ),
-        "gradient_boosting": GradientBoostingClassifier(
-            n_estimators=150, learning_rate=0.05, max_depth=3, random_state=config.RANDOM_SEED
-        ),
-    }
+    candidate_names = [
+        "logistic_regression",
+        "random_forest",
+        "extra_trees",
+        "hist_gradient_boosting",
+    ]
+    cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=config.RANDOM_SEED)
 
     best_name = None
+    best_score = -1.0
     best_metrics = None
     comparison = {}
 
-    for name, estimator in candidates.items():
-        pipe = Pipeline([("prep", prep), ("model", estimator)])
+    for name in candidate_names:
+        pipe = make_candidate(name)
+        cv_res = cross_validate(pipe, X_train, y_train, cv=cv, scoring=["roc_auc", "f1_macro"])
+        cv_auc = float(cv_res["test_roc_auc"].mean())
+        cv_f1 = float(cv_res["test_f1_macro"].mean())
+
         pipe.fit(X_train, y_train)
         preds = pipe.predict(X_test)
         probs = pipe.predict_proba(X_test)[:, 1]
         acc = float(accuracy_score(y_test, preds))
         macro_f1 = float(f1_score(y_test, preds, average="macro"))
         roc_auc = float(roc_auc_score(y_test, probs))
+        balanced_score = (cv_auc + cv_f1) / 2.0
+
         comparison[name] = {
             "accuracy": round(acc, 4),
             "macro_f1": round(macro_f1, 4),
             "roc_auc": round(roc_auc, 4),
+            "cv_roc_auc": round(cv_auc, 4),
+            "cv_macro_f1": round(cv_f1, 4),
         }
-        if best_metrics is None or roc_auc > best_metrics["roc_auc"]:
+        if balanced_score > best_score:
+            best_score = balanced_score
             best_name = name
             best_metrics = comparison[name]
 
-    final_pipeline = Pipeline([("prep", prep), ("model", candidates[best_name])])
+    final_pipeline = make_candidate(best_name)
     final_pipeline.fit(X, y)
 
     medians = {col: round(float(df[col].median()), 4) for col in WATER_TABULAR_COLS}
     artifact = {
         "pipeline": final_pipeline,
         "selected_model": best_name,
-        "feature_cols": WATER_TABULAR_COLS,
+        "selection_criterion": "cv_balanced_roc_auc_macro_f1",
+        "raw_cols": WATER_TABULAR_COLS,
+        "feature_cols": list(X.columns),
         "medians": medians,
         "metrics": best_metrics,
         "comparison": comparison,
@@ -115,6 +211,7 @@ def train_water_tabular_model() -> dict:
     joblib.dump(artifact, config.WATER_TABULAR_MODEL_PATH)
     return {
         "selected_model": best_name,
+        "selection_criterion": "cv_balanced_roc_auc_macro_f1",
         "rows": len(df),
         "train_rows": len(X_train),
         "test_rows": len(X_test),
@@ -199,6 +296,21 @@ def _load_image_split(
     return X, y, raw_count
 
 
+def _build_image_pipeline(estimator, n_features: int) -> Pipeline:
+    """Bangun pipeline gambar air: pertahankan normalisasi L2 MobileNetV3, skalakan warna via RobustScaler."""
+    if n_features > MOBILENET_EMBEDDING_DIM:
+        prep = ColumnTransformer(
+            [
+                ("emb", "passthrough", list(range(MOBILENET_EMBEDDING_DIM))),
+                ("col", RobustScaler(), list(range(MOBILENET_EMBEDDING_DIM, n_features))),
+            ],
+            transformer_weights={"emb": 1.0, "col": 0.10},
+        )
+    else:
+        prep = RobustScaler()
+    return Pipeline([("prep", prep), ("model", estimator)])
+
+
 def _evaluate_binary_classifier(
     estimator_factory,
     X_train: np.ndarray,
@@ -206,8 +318,8 @@ def _evaluate_binary_classifier(
     X_eval: np.ndarray,
     y_eval: np.ndarray,
 ) -> dict[str, float | int]:
-    """Latih pipeline StandardScaler + classifier dan hitung akurasi, Macro-F1, serta ROC-AUC."""
-    pipe = Pipeline([("scaler", StandardScaler()), ("model", estimator_factory())])
+    """Latih pipeline preprocessing + classifier dan hitung akurasi, Macro-F1, serta ROC-AUC."""
+    pipe = _build_image_pipeline(estimator_factory(), X_train.shape[1])
     pipe.fit(X_train, y_train)
     preds = pipe.predict(X_eval)
     probs = pipe.predict_proba(X_eval)[:, 1]
@@ -259,13 +371,17 @@ def train_water_image_model() -> dict:
 
     candidate_factories = {
         "logistic_regression": lambda: LogisticRegression(
-            max_iter=2000, C=0.3, class_weight="balanced", random_state=config.RANDOM_SEED
+            max_iter=2000, C=5.0, class_weight="balanced", random_state=config.RANDOM_SEED
         ),
         "svm_rbf": lambda: SVC(
-            C=1.5, kernel="rbf", probability=True, class_weight="balanced", random_state=config.RANDOM_SEED
+            C=2.0, kernel="rbf", probability=True, class_weight="balanced", random_state=config.RANDOM_SEED
         ),
         "random_forest": lambda: RandomForestClassifier(
-            n_estimators=250, max_depth=8, class_weight="balanced", random_state=config.RANDOM_SEED
+            n_estimators=250,
+            max_depth=8,
+            min_samples_leaf=3,
+            class_weight="balanced",
+            random_state=config.RANDOM_SEED,
         ),
     }
 
@@ -392,9 +508,7 @@ def train_water_image_model() -> dict:
     )
     X_all = np.vstack([X_train, X_test_aug])
     y_all = np.concatenate([y_train, y_test_aug])
-    final_pipeline = Pipeline(
-        [("scaler", StandardScaler()), ("model", candidate_factories[best_name]())]
-    )
+    final_pipeline = _build_image_pipeline(candidate_factories[best_name](), X_all.shape[1])
     final_pipeline.fit(X_all, y_all)
 
     artifact = {

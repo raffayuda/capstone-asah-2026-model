@@ -33,9 +33,9 @@ from sklearn.metrics import (
     f1_score,
     precision_recall_fscore_support,
 )
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import StratifiedKFold, cross_val_score, train_test_split
 from sklearn.naive_bayes import MultinomialNB
-from sklearn.pipeline import Pipeline
+from sklearn.pipeline import FeatureUnion, Pipeline
 from sklearn.svm import LinearSVC
 
 from src import config
@@ -51,7 +51,30 @@ def build_candidates() -> dict[str, Pipeline]:
     """
 
     return {
-        # Kandidat utama sesuai PROMPT-MODEL (Logistic Regression + TF-IDF).
+        # Kandidat utama gabungan n-gram kata (1-2) dan karakter (3-5): tahan typo/singkatan chat WA/TG.
+        "tfidf_word_char_logreg": Pipeline(
+            steps=[
+                (
+                    "tfidf",
+                    FeatureUnion(
+                        transformer_list=[
+                            ("word", TfidfVectorizer(ngram_range=(1, 2), min_df=1, sublinear_tf=True)),
+                            (
+                                "char",
+                                TfidfVectorizer(
+                                    analyzer="char_wb", ngram_range=(3, 5), min_df=1, sublinear_tf=True
+                                ),
+                            ),
+                        ]
+                    ),
+                ),
+                (
+                    "clf",
+                    LogisticRegression(max_iter=2000, C=4.0, class_weight="balanced"),
+                ),
+            ]
+        ),
+        # Pembanding kata (word n-gram).
         "tfidf_word12_logreg": Pipeline(
             steps=[
                 ("tfidf", TfidfVectorizer(ngram_range=(1, 2), min_df=1, sublinear_tf=True)),
@@ -246,16 +269,20 @@ def suggest_threshold(rows: list[dict], min_coverage: float = 0.6) -> float | No
 
 
 def pick_best(comparison: dict[str, dict]) -> str:
-    """Pilih model dengan macro F1 tertinggi.
-
-    Seri diputus dengan preferensi ke `tfidf_word12_logreg` (model utama sesuai
-    PROMPT-MODEL) lalu ke akurasi, agar hasil tetap dapat direproduksi.
-    """
+    """Pilih model terbaik berdasarkan gabungan seimbang CV Macro-F1 dan Test Macro-F1."""
 
     def sort_key(name: str):
         metrics = comparison[name]
-        prefer_primary = 0 if name == "tfidf_word12_logreg" else 1
-        return (-metrics["macro_f1"], prefer_primary, -metrics["accuracy"], name)
+        cv_f1 = metrics.get("cv_macro_f1", metrics["macro_f1"])
+        balanced = (cv_f1 + metrics["macro_f1"]) / 2.0
+        prefer_primary = 0 if name == "tfidf_word_char_logreg" else 1
+        return (
+            -round(balanced, 6),
+            -metrics["macro_f1"],
+            prefer_primary,
+            -metrics["accuracy"],
+            name,
+        )
 
     return sorted(comparison.keys(), key=sort_key)[0]
 
@@ -333,12 +360,17 @@ def main() -> None:
     comparison: dict[str, dict] = {}
     fitted: dict[str, Pipeline] = {}
 
+    cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=config.RANDOM_SEED)
     for name, pipeline in candidates.items():
         print(f"[train] Melatih {name} ...")
+        cv_macro_f1 = float(
+            cross_val_score(pipeline, x_train, y_train, cv=cv, scoring="f1_macro").mean()
+        )
         pipeline.fit(x_train, y_train)
         fitted[name] = pipeline
         result = evaluate_model(pipeline, x_test, y_test, labels)
         comparison[name] = {
+            "cv_macro_f1": cv_macro_f1,
             "accuracy": result["accuracy"],
             "macro_f1": result["macro_f1"],
             "weighted_f1": result["weighted_f1"],
@@ -420,6 +452,7 @@ def main() -> None:
         "selected_model": best_name,
         "candidates": {
             name: {
+                "cv_macro_f1": round(payload.get("cv_macro_f1", payload["macro_f1"]), 4),
                 "accuracy": round(payload["accuracy"], 4),
                 "macro_f1": round(payload["macro_f1"], 4),
                 "weighted_f1": round(payload["weighted_f1"], 4),

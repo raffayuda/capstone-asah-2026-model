@@ -15,7 +15,11 @@ from app.schemas import (
     WaterTabularPrediction,
 )
 from src import config
-from src.depot_models import WATER_TABULAR_COLS, train_depot_models
+from src.depot_models import (
+    WATER_TABULAR_COLS,
+    build_water_tabular_features,
+    train_depot_models,
+)
 from src.features import extract_from_bytes, has_mobilenet_backbone
 
 logger = logging.getLogger("depot-ml")
@@ -164,7 +168,13 @@ class DepotMlService:
                 [{col: mapping[col] if mapping[col] is not None else medians[col] for col in WATER_TABULAR_COLS}],
                 columns=WATER_TABULAR_COLS,
             )
-            potable_prob = float(self.water_tabular_artifact["pipeline"].predict_proba(row)[0, 1])
+            features_df = (
+                build_water_tabular_features(row)
+                if len(self.water_tabular_artifact.get("feature_cols", WATER_TABULAR_COLS))
+                > len(WATER_TABULAR_COLS)
+                else row
+            )
+            potable_prob = float(self.water_tabular_artifact["pipeline"].predict_proba(features_df)[0, 1])
             tabular_pred = WaterTabularPrediction(
                 potable_probability=round(potable_prob, 4),
                 predicted_potable=potable_prob >= 0.5,
