@@ -173,6 +173,52 @@ Dokumentasi interaktif tersedia di `GET /docs` (Swagger UI), misalnya di deploym
 | `POST` | `/rag/sync` | Membangun / memperbarui indeks FAISS dari chunk pengetahuan depot & vektor embedding |
 | `POST` | `/rag/search` | Mencari *top-K* dokumen depot paling relevan berdasarkan *cosine similarity* embedding query (mendukung filter `source_types`) |
 
+### Contoh Pemakaian API Publik (Tanpa API Key)
+
+Seluruh endpoint di atas **terbuka untuk publik (tanpa autentikasi/API key)** melalui Swagger UI [`/docs`](https://capstone-asah-2026-model.onrender.com/docs), `curl`, Postman, maupun panggilan server-to-server. *(Catatan: pada Render tier gratis, permintaan pertama setelah server idle membutuhkan jeda cold-start ±30–60 detik, dan saat ini API belum mengaktifkan `CORSMiddleware` untuk `fetch` langsung dari browser lintas domain tanpa proxy).*
+
+#### 1. Cek Kesiapan Layanan (`GET /health`)
+```bash
+curl https://capstone-asah-2026-model.onrender.com/health
+```
+
+#### 2. Klasifikasi Intent Pesan (`POST /classify`)
+```bash
+curl -X POST https://capstone-asah-2026-model.onrender.com/classify \
+  -H "Content-Type: application/json" \
+  -d '{"text": "berapa harga galon isi ulang 19L?"}'
+```
+
+#### 3. Prediksi Kualitas Air Tabular & Visual (`POST /predict-water-quality`)
+Dapat mengirim parameter kimia saja (`ph`, `tds_ppm`, `turbidity_ntu`, dll.), foto sampel air (`image_base64`), atau keduanya sekaligus:
+```bash
+curl -X POST https://capstone-asah-2026-model.onrender.com/predict-water-quality \
+  -H "Content-Type: application/json" \
+  -d '{"ph": 7.2, "tds_ppm": 120, "turbidity_ntu": 1.1}'
+```
+
+#### 4. Sinkronisasi & Pencarian Vektor RAG (`POST /rag/sync` & `POST /rag/search`)
+```bash
+curl -X POST https://capstone-asah-2026-model.onrender.com/rag/sync \
+  -H "Content-Type: application/json" \
+  -d '{
+    "version_hash": "v1",
+    "chunks": [
+      {
+        "chunk_id": "faq-1",
+        "source_type": "faq",
+        "title": "Jam Buka",
+        "content": "Depot buka setiap hari pukul 07.00 - 21.00 WIB.",
+        "embedding": [0.1, 0.9, 0.0, 0.0]
+      }
+    ]
+  }'
+
+curl -X POST https://capstone-asah-2026-model.onrender.com/rag/search \
+  -H "Content-Type: application/json" \
+  -d '{"query_embedding": [0.1, 0.9, 0.0, 0.0], "top_k": 3}'
+```
+
 ---
 
 ## Menjalankan Secara Lokal & Melatih Ulang Model
